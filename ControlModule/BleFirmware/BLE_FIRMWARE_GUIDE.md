@@ -666,6 +666,14 @@ BENCH_TESTS pass. bleBridge 1 with STATS every second, bleRssi 127, NODE_LIST
 BLE OK (fw 0.1.0+c0a10dc, link .2), "TimeTaker" advertises. nRF held in reset
 (CTRL-AP RESET): ABSENT 2.4–3.1 s later; released: OK again after 58 ms.
 
+**RSSI was never reported (fixed in prj.conf, not flashed yet).** `bleRssi`
+stays 127 even while a computer is connected: the SoftDevice Controller only
+compiles in HCI Read RSSI with `CONFIG_BT_CTLR_CONN_RSSI=y`
+(`nrf/subsys/bluetooth/controller/hci_internal.c`), which was off, so every
+read in `rssiWorkFn` failed. Now on: no extra RAM, the build stays at
+110.8 KB flash / 21.7 KB RAM. To check after flashing: connect the web app
+over BLE, Status → BLE bridge → Signal strength shows dBm.
+
 **Bench gotchas found on the way** (none of them firmware bugs):
 
 - OpenOCD leaves DEMCR.VC_CORERESET set (it survives system resets). After
@@ -756,7 +764,7 @@ mutation counts only if it still compiles and a check fails).
 the ST-LINK; LDO/LFRC bring-up; UARTE async RX with TIMER1 at 460800 and
 the real baud error; stack sizes (run the debug image's thread analyzer);
 notify/credit timing under load and throughput; advertising restart after
-disconnect; RSSI read (workqueue stack 1024 B enough for the sync HCI call?); LED/button timing by eye; WDT reset.
+disconnect; RSSI read (needs `CONFIG_BT_CTLR_CONN_RSSI`; workqueue stack 1024 B enough for the sync HCI call?); LED/button timing by eye; WDT reset.
 
 **Open:** release APPROTECT (§13 Q3); measured
 stacks, baud error and throughput go here after the bench (BENCH_TESTS.md).
