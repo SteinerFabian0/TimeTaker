@@ -144,11 +144,25 @@ so the new reception was flushed byte by byte (`UART_RxISR_*` drops data while
 `PendSV_Handler` re-arms after the USART1 ISR has returned. Any other code that
 re-arms a HAL UART reception from its RX callback has the same trap. After the
 fix: bridge OK, STATS 1/s, nRF reset hold → ABSENT ≤ 3.1 s, release → OK in
-58 ms. **Open:** some resets caused by putting the Tag-Connect on or off J201
-(NRST joint suspected) left USART1 RX dead for good (handle armed, RX FIFO full
-+ ORE with RXFTIE/EIE on, the IRQ never served); clean resets never did. Details
-and the bench gotchas: BLE_FIRMWARE_GUIDE §14 (2026-12-03). Halted reads only:
+58 ms. Earlier that day some Tag-Connect resets seemed to leave USART1 RX dead
+(handle armed, RX FIFO full + ORE). **Not reproduced** with the SWO trace below
+(6 pin resets from seating the Tag-Connect, all recovered). The readings were
+taken with `-halt`, and a halted core with the nRF still sending always shows
+that state (the 8-byte FIFO fills in ~170 us), so it was most likely a probe
+artifact. Details and the bench gotchas: BLE_FIRMWARE_GUIDE §14 (2026-12-03).
 CubeProgrammer HOTPLUG without `-halt` reads zeros here.
+
+**SWO trace (debug builds, `CTRL_ENABLE_SWO_TRACE`).** `swo_trace.c` sets up
+ITM port 0 on PB3 at 2 Mbaud itself, so the trace runs after any reset with no
+debug session. `nrf_link` logs its RX path: boot snapshot (`I` reset flags,
+`B`/`A` USART1 ISR/CR1/CR3, rx_state, NVIC before/after arming), errors `E`,
+start failures `F`, PendSV re-arms `P`, and a snapshot every 10 s (`H`), or every
+second once nothing has arrived for 1.5 s (`D`). The first 24 events since
+reset are replayed (`BOOT`) because the probe is often not listening yet.
+Listen without resetting:
+`$P -c port=SWD mode=HOTPLUG freq=480 -startswv freq=144 portnumber=0 swv.log`.
+Programmer 2.24.0 is needed for the C5; flashing at the default 8 MHz SWD fails
+the erase on this board, so add `freq=480`.
 
 **2026-12-03, same board over USB (no lanes, nRF silent, no probe attached).**
 Crystal: **−14.9 ppm** (±0.7) against the NTP-disciplined host clock over
@@ -228,8 +242,8 @@ the C5. The xPack OpenOCD in `~/.local/bin` has no C5 target. The ST-LINK V3
 connects to J201 (Tag-Connect):
 
 ```
-P=~/.local/share/stm32cube/bundles/programmer/2.23.0/bin/STM32_Programmer_CLI
-$P -c port=SWD mode=UR -w build/debug_GCC_main/LapCounterControlModule.elf -v -rst
+P=~/.local/share/stm32cube/bundles/programmer/2.24.0+st.1/bin/STM32_Programmer_CLI
+$P -c port=SWD mode=UR freq=480 -w build/debug_GCC_main/LapCounterControlModule.elf -v -rst
 ```
 
 The udev rules for the ST-LINK V3 and the DFU bootloader are installed

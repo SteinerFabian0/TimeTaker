@@ -45,6 +45,9 @@
     /* Busy-loop instead of WFI in the idle tail. */
     #define CTRL_DISABLE_IDLE_WFI                0
 
+    /* SWO/ITM trace lines (port 0), see swo_trace.h. */
+    #define CTRL_ENABLE_SWO_TRACE                0
+
 #else // DEBUG BUILDS
 
     /* Play a short blink on both panel LEDs once ctrlInit() is done. */
@@ -79,6 +82,12 @@
     /* Spin instead of WFI in sysPowerIdle(), if a probe loses the core in
      * Sleep on this part. Costs nothing but power. */
     #define CTRL_DISABLE_IDLE_WFI                0
+
+    /* SWO/ITM trace lines on PB3 (J201), ITM port 0, 2 Mbaud NRZ at 144 MHz.
+     * Silent unless a probe enabled trace (DEMCR.TRCENA) or swoTraceInit()
+     * set it up. Read with: STM32_Programmer_CLI -c port=SWD mode=HOTPLUG
+     * -startswv freq=144 portnumber=0  (see swo_trace.h). */
+    #define CTRL_ENABLE_SWO_TRACE                1
 
 #endif // RELEASE
 

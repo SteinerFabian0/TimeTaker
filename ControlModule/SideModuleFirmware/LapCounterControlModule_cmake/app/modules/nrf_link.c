@@ -17,6 +17,8 @@
 #include "byte_ring.h"
 #include "frame_codec.h"
 #include "nrf_link_proto.h"
+#include "swo_trace.h"
+#include "fault_guard.h"
 
 #define NRF_LINK_RX_CHUNK      64U
 #define NRF_LINK_CTRL_BYTES    128U
@@ -59,12 +61,40 @@ static uint8_t           nrfLinkEvCount;
 
 static nrfLinkStats_t    nrfLinkStats;
 
+#if CTRL_ENABLE_SWO_TRACE
+/* SWO trace of the RX path (bench: USART1 RX dead after some resets). */
+static volatile uint32_t nrfLinkTraceRxBytes;
+static uint32_t          nrfLinkTraceLastBytes;
+static uint32_t          nrfLinkTraceLastMoveMs;
+static uint32_t          nrfLinkTraceLastSnapMs;
+
+static void nrfLinkTraceSnap(char tag)
+{
+    const uint32_t nvic = ((NVIC_GetEnableIRQ(USART1_IRQn) != 0U) ? 4UL : 0UL)
+                        | ((NVIC_GetPendingIRQ(USART1_IRQn) != 0U) ? 2UL : 0UL)
+                        | ((NVIC_GetActive(USART1_IRQn) != 0U) ? 1UL : 0UL);
+    const uint32_t st = ((uint32_t)nrfLinkUart->rx_state << 24)
+                      | ((nrfLinkUart->rx_xfer_count & 0xFFFFUL) << 8)
+                      | ((uint32_t)nrfLinkUart->reception_type << 4) | nvic;
+    swoTraceEvent(tag, USART1->ISR, USART1->CR1);
+    swoTraceEvent('r', USART1->CR3, st);
+    swoTraceEvent('k', nrfLinkTraceRxBytes, (nrfLinkStats.framesIn << 16) | (nrfLinkStats.uartErrors & 0xFFFFUL));
+    swoTraceEvent('q', __get_PRIMASK() | (__get_BASEPRI() << 8) | ((uint32_t)(nrfLinkUart->p_rx_isr != NULL) << 16),
+                  SCB->ICSR);
+}
+#define NRF_TRACE(tag, a, b)  swoTraceEvent((tag), (a), (b))
+#else
+#define NRF_TRACE(tag, a, b)  ((void)0)
+#endif
+
 
 /* --- UART callbacks (ISR prio 5): bytes only --------------------------------- */
 
 static void nrfLinkStartRx(void)
 {
-    if (HAL_UART_ReceiveToIdle_IT(nrfLinkUart, nrfLinkRxChunk[nrfLinkRxIdx], NRF_LINK_RX_CHUNK) != HAL_OK) {
+    const hal_status_t r = HAL_UART_ReceiveToIdle_IT(nrfLinkUart, nrfLinkRxChunk[nrfLinkRxIdx], NRF_LINK_RX_CHUNK);
+    if (r != HAL_OK) {
+        NRF_TRACE('F', (uint32_t)r | ((uint32_t)nrfLinkUart->rx_state << 8), USART1->ISR);
         nrfLinkRxNeedsRestart = true;    /* the loop tries again */
     } else {
         nrfLinkRxNeedsRestart = false;
@@ -91,6 +121,7 @@ void PendSV_Handler(void)
 {
     if (nrfLinkUart != NULL && nrfLinkUart->rx_state == HAL_UART_RX_STATE_IDLE) {
         nrfLinkStartRx();
+        NRF_TRACE('P', (uint32_t)nrfLinkUart->rx_state, USART1->CR3);
     }
 }
 
@@ -100,6 +131,12 @@ void HAL_UART_RxCpltCallback(hal_uart_handle_t *huart, uint32_t size_byte, hal_u
     if (huart != nrfLinkUart) {
         return;
     }
+#if CTRL_ENABLE_SWO_TRACE
+    nrfLinkTraceRxBytes += size_byte;
+    if (rx_event != HAL_UART_RX_EVENT_IDLE) {
+        NRF_TRACE('C', size_byte | ((uint32_t)rx_event << 16), USART1->ISR);
+    }
+#endif
     const uint8_t done = nrfLinkRxIdx;
     nrfLinkRxIdx = (uint8_t)(done ^ 1U);
     if (size_byte > 0U && !byteRingPut(&nrfLinkRxRing, nrfLinkRxChunk[done], (uint16_t)size_byte)) {
@@ -114,6 +151,7 @@ void HAL_UART_ErrorCallback(hal_uart_handle_t *huart)
         return;
     }
     nrfLinkStats.uartErrors++;
+    NRF_TRACE('E', USART1->ISR, (uint32_t)huart->rx_state);
     if (huart->rx_state == HAL_UART_RX_STATE_IDLE) {
         nrfLinkStartRx();                /* overrun stops the reception: restart */
     } else {
@@ -323,7 +361,18 @@ ctrlStatus_e nrfLinkInit(void)
 
     nrfLinkUart = mx_usart1_uart_gethandle();   /* initialised by mx_system_init() */
     NVIC_SetPriority(PendSV_IRQn, NRF_LINK_PENDSV_PRIO);   /* below USART1 (5): see PendSV_Handler */
+#if CTRL_ENABLE_SWO_TRACE
+    {
+        faultGuardBootInfo_t boot;
+        faultGuardGetBootInfo(&boot);
+        swoTraceEvent('I', boot.resetFlags, HAL_GetTick());
+        nrfLinkTraceSnap('B');           /* before the first start */
+    }
+#endif
     nrfLinkStartRx();
+#if CTRL_ENABLE_SWO_TRACE
+    nrfLinkTraceSnap('A');               /* after it */
+#endif
     if (nrfLinkRxNeedsRestart) {
         return CTRL_ERR_HAL;
     }
@@ -355,6 +404,26 @@ void nrfLinkRun(void)
 
     nrfLinkReceive();
     nrfLinkTransmit();
+
+#if CTRL_ENABLE_SWO_TRACE
+    /* Snapshot every second while nothing arrives (STATS is 1/s), every 10 s
+     * otherwise. */
+    const uint32_t now = HAL_GetTick();
+    if (nrfLinkTraceRxBytes != nrfLinkTraceLastBytes) {
+        nrfLinkTraceLastBytes  = nrfLinkTraceRxBytes;
+        nrfLinkTraceLastMoveMs = now;
+    }
+    const uint32_t every = ((now - nrfLinkTraceLastMoveMs) > 1500U) ? 1000U : 10000U;
+    if ((now - nrfLinkTraceLastSnapMs) >= every) {
+        nrfLinkTraceLastSnapMs = now;
+        nrfLinkTraceSnap(every == 1000U ? 'D' : 'H');
+        if (every != 1000U || ((now / 1000U) % 5U) == 0U) {
+            swoTraceFlush();
+            swoTraceReplayBoot();
+        }
+    }
+    swoTraceFlush();
+#endif
 }
 
 uint16_t nrfLinkRead(uint8_t *buf, uint16_t max)

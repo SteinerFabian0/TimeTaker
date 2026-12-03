@@ -5,6 +5,7 @@
  */
 
 #include "ctrl_master.h"
+#include "swo_trace.h"
 #include "main.h"
 #include "ctrl_status.h"
 #include "ctrl_behavior.h"
@@ -193,6 +194,7 @@ void ctrlInit(void)
 
     /* Before anything can change them: reset cause and breadcrumb. */
     faultGuardInit();
+    swoTraceInit();                     /* debug builds only, see swo_trace.h */
 
     /* Safety first: lane bus pins parked, rail off. */
     ctrlErrorHandler(laneChainInit());
