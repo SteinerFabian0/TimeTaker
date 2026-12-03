@@ -16,39 +16,30 @@
 #include "button_handler.h"
 #include "sys_time.h"
 #include "host_manager.h"
+#include "lane_manager.h"
 #include "sequence_manager.h"
+#include "ctrl_master.h"
 #include "ctrl_behavior.h"
 #include "fault_guard.h"
+#include "settings_store.h"
+#include "nrf_link.h"
 #include "ctrl_policy.h"
+#include "panel_code.h"
 
-typedef ctrlPolicyLink_e panelLink_e;   /* ctrl_policy.h */
-#define PANEL_LINK_NO_HOST     CTRL_POLICY_LINK_NO_HOST
-#define PANEL_LINK_NO_SESSION  CTRL_POLICY_LINK_NO_SESSION
-#define PANEL_LINK_SESSION     CTRL_POLICY_LINK_SESSION
-#define PANEL_LINK_UNKNOWN     CTRL_POLICY_LINK_UNKNOWN
+typedef struct {
+    uint8_t  code;          /* panel_code.h; what the LED shows */
+    uint32_t startMs;       /* when that code started (pattern phase) */
+    bool     lit;           /* what the LED was last set to */
+    bool     known;         /* lit is valid (false until the first set succeeds) */
+} panelLed_t;
 
-static panelLink_e panelLinkShown;
-static uint32_t    panelTrafficSeen;
-static uint32_t    panelLedsFreeAtMs;
+static panelLed_t panelLeds[INDICATOR_LED_COUNT];
+static uint32_t   panelLedsFreeAtMs;
 
-static ctrlStatus_e panelShowLink(panelLink_e link)
-{
-    switch (link) {
-    case PANEL_LINK_NO_HOST:
-        return indicatorLedBlink(INDICATOR_LED_STATUS, 2000U, 50U, 0U);
-    case PANEL_LINK_NO_SESSION:
-        return indicatorLedBlink(INDICATOR_LED_STATUS, 1000U, 500U, 0U);
-    case PANEL_LINK_SESSION:
-        return indicatorLedSet(INDICATOR_LED_STATUS, true);
-    default:
-        return indicatorLedSet(INDICATOR_LED_STATUS, false);
-    }
-}
-
-static panelLink_e panelCurrentLink(void)
-{
-    return ctrlPolicyPanelLink(hostManagerAnySessionOpen(), hostManagerAnyLinkUp());
-}
+/* Latched at boot; an app session acknowledges the one-shot ones. */
+static bool panelCrashReboot;
+static bool panelSettingsLost;
+static bool panelOptionBytesBad;
 
 static ctrlStatus_e panelPublishButtons(void)
 {
@@ -89,11 +80,65 @@ static ctrlStatus_e panelPublishButtons(void)
     return result;
 }
 
+static uint8_t panelCtrlCode(uint32_t now)
+{
+    const bool app = hostManagerAnySessionOpen();
+    if (app) {
+        panelCrashReboot  = false;   /* the app has the log now */
+        panelSettingsLost = false;
+    }
+    const panelCtrlIn_t in = {
+        .parked       = faultGuardIsParked(),
+        .powerFault   = ctrlMasterPowerFaultRecent(now),
+        .crashReboot  = panelCrashReboot,
+        .bleFault     = now >= PANEL_MANAGER_BLE_GRACE_MS
+                        && nrfLinkBridgeState() != (uint8_t)HP_BLE_BRIDGE_OK,
+        .setupError   = panelOptionBytesBad || panelSettingsLost,
+        .startAborted = sequenceManagerLaneAbortRecent(now),
+        .appConnected = app,
+    };
+    return panelCodeCtrl(&in);
+}
+
+static uint8_t panelLaneCode(void)
+{
+    panelLaneIn_t in;
+    laneManagerPanelView(&in);
+    return panelCodeLanes(&in);
+}
+
+/* Plays code on led; a refused switch is retried next pass. */
+static ctrlStatus_e panelShow(indicatorLed_e led, uint8_t code, uint32_t now)
+{
+    panelLed_t *p = &panelLeds[led];
+    if (code != p->code) {
+        p->code    = code;
+        p->startMs = now;
+    }
+    const bool on = panelCodeIsOn(code, now - p->startMs);
+    if (p->known && on == p->lit) {
+        return CTRL_OK;
+    }
+    ctrlStatus_e status = indicatorLedSet(led, on);
+    if (status == CTRL_OK) {
+        p->lit   = on;
+        p->known = true;
+    }
+    return status;
+}
+
 ctrlStatus_e panelManagerInit(uint32_t ledsFreeAtMs)
 {
-    panelLinkShown    = PANEL_LINK_UNKNOWN;
-    panelTrafficSeen  = hostManagerTrafficCount();
     panelLedsFreeAtMs = ledsFreeAtMs;
+    for (int i = 0; i < (int)INDICATOR_LED_COUNT; i++) {
+        panelLeds[i] = (panelLed_t){ .code = PANEL_CODE_OFF };
+    }
+
+    faultGuardBootInfo_t boot;
+    faultGuardGetBootInfo(&boot);
+    panelCrashReboot    = boot.faultReboot || boot.watchdogReboot;
+    panelSettingsLost   = settingsStoreLostAtBoot();
+    panelOptionBytesBad = faultGuardCheckOptionBytes() != CTRL_OK;   /* reload only at power-on */
     return CTRL_OK;
 }
 
@@ -101,28 +146,18 @@ ctrlStatus_e panelManagerRun(void)
 {
     ctrlStatus_e result = panelPublishButtons();
 
-    if ((int32_t)(HAL_GetTick() - panelLedsFreeAtMs) < 0) {
-        return result;                   /* boot flash still playing */
+    const uint32_t now = HAL_GetTick();
+    if ((int32_t)(now - panelLedsFreeAtMs) < 0) {
+        return result;                   /* boot lamp test still playing */
     }
 
-    panelLink_e link = panelCurrentLink();
-    if (link != panelLinkShown) {
-        ctrlStatus_e status = panelShowLink(link);
-        if (status == CTRL_OK) {
-            panelLinkShown = link;       /* else retried next pass */
-        } else {
-            result = status;
-        }
+    ctrlStatus_e status = panelShow(INDICATOR_LED_STATUS, panelCtrlCode(now), now);
+    if (status != CTRL_OK) {
+        result = status;
     }
-
-    uint32_t traffic = hostManagerTrafficCount();
-    if (traffic != panelTrafficSeen && !indicatorLedIsBlinking(INDICATOR_LED_ACT)) {
-        ctrlStatus_e status = indicatorLedBlink(INDICATOR_LED_ACT, 60U, 500U, 1U);
-        if (status == CTRL_OK) {
-            panelTrafficSeen = traffic;  /* else retried next pass */
-        } else {
-            result = status;
-        }
+    status = panelShow(INDICATOR_LED_ACT, panelLaneCode(), now);
+    if (status != CTRL_OK) {
+        result = status;
     }
     return result;
 }

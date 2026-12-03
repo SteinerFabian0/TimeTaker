@@ -19,6 +19,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "ctrl_status.h"
@@ -43,4 +44,11 @@ uint32_t ctrlMasterGetLoopMaxMs(void);
 
 /* USB_FAULT trips since boot (STATUS.usbFaults). */
 uint32_t ctrlMasterGetUsbFaults(void);
+
+/* How long the panel shows a power fault after its last edge (panel_code.h). */
+#define CTRL_MASTER_POWER_FAULT_SHOW_MS 30000U
+
+/* A USB_FAULT or EXT_PWR_FAULT edge was seen less than
+ * CTRL_MASTER_POWER_FAULT_SHOW_MS before nowMs (HAL_GetTick()). */
+bool ctrlMasterPowerFaultRecent(uint32_t nowMs);
 

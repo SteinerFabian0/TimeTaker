@@ -67,6 +67,7 @@
 #include "ctrl_status.h"
 #include "host_protocol.h"
 #include "lane_protocol.h"
+#include "panel_code.h"
 
 /* U403 TPS22917 with CT = 10 nF ramps in about 16 ms into ~600 µF of lane
  * capacitance; the lanes' own boot needs a few ms more before SYNC matters. */
@@ -83,6 +84,7 @@
 #define LANE_MANAGER_VERIFY_RETRY_MS  20U
 #define LANE_MANAGER_VERIFY_TRIES     5U
 #define LANE_MANAGER_PUSH_TRIES       3U
+#define LANE_MANAGER_SEARCH_MS        3000U   /* rail on this long with no lane: panel "none found" */
 
 typedef enum {
     LANE_SCHED_RESULT_NONE = 0,     /* nothing asked */
@@ -112,6 +114,10 @@ uint8_t laneManagerConfiguredMask(void);
 
 /* Lanes enumerated contiguously from lane 1 (JOINED or later). */
 uint8_t laneManagerPresentCount(void);
+
+/* The lane LED's inputs (panel_code.h). Also tracks the most lanes seen since
+ * this power-up or LANE_SCAN, so call it every pass. */
+void laneManagerPanelView(panelLaneIn_t *view);
 
 /* NODE_LIST entry for lane n; false if it is not on the bus. */
 bool laneManagerNodeInfo(uint8_t lane, hpNodeInfo_t *info);

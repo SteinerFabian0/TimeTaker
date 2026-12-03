@@ -10,6 +10,7 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "stm32_hal.h"
 #include "ctrl_status.h"
 #include "host_protocol.h"
 #include "lane_protocol.h"
@@ -29,6 +30,8 @@ static uint8_t    seqLanes;          /* participating lanes (mask) */
 static uint8_t    seqLights;
 static bool       seqArmSampling;
 static bool       seqArmApplied;
+static bool       seqLaneAborted;    /* a lane aborted a sequence (panel) */
+static uint32_t   seqLaneAbortMs;
 
 static void seqLog(const char *what, int32_t v)
 {
@@ -62,6 +65,11 @@ bool sequenceManagerIsRunning(void)
     return seqState != (uint8_t)CTRL_POLICY_SEQ_IDLE;
 }
 
+bool sequenceManagerLaneAbortRecent(uint32_t nowMs)
+{
+    return seqLaneAborted && nowMs - seqLaneAbortMs < SEQUENCE_MANAGER_LANE_ABORT_SHOW_MS;
+}
+
 /* Cancels every lane's actions and blinks. publish=false: START refused
  * (ERR_LANE_NACK), nothing is published (sim A12). */
 static ctrlStatus_e seqStop(uint8_t reason, bool publish)
@@ -93,6 +101,10 @@ static ctrlStatus_e seqStop(uint8_t reason, bool publish)
         return CTRL_OK;
     }
 
+    if (reason == (uint8_t)HP_ABORT_LANE_FAILED || reason == (uint8_t)HP_ABORT_LANE_LEFT) {
+        seqLaneAborted = true;
+        seqLaneAbortMs = HAL_GetTick();
+    }
     const hpEvtSeqAborted_t evt = { .reason = reason, .atUs = sysTimeNowUs() };
     seqLog("ABORTED", reason);
     return hostManagerPublishEvent(HP_MSG_EVT_SEQ_ABORTED, &evt, sizeof(evt));

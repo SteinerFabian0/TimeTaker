@@ -55,3 +55,10 @@ ctrlStatus_e sequenceManagerStart(const hpStartSequenceReq_t *req, uint64_t *t0U
 ctrlStatus_e sequenceManagerAbort(uint8_t reason);
 
 bool sequenceManagerIsRunning(void);
+
+/* How long the panel shows "start aborted by a lane" (panel_code.h). */
+#define SEQUENCE_MANAGER_LANE_ABORT_SHOW_MS 30000U
+
+/* A lane (LANE_FAILED or LANE_LEFT) aborted a start sequence less than
+ * SEQUENCE_MANAGER_LANE_ABORT_SHOW_MS before nowMs (HAL_GetTick()). */
+bool sequenceManagerLaneAbortRecent(uint32_t nowMs);

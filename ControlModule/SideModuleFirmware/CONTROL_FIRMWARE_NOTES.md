@@ -299,7 +299,7 @@ Lane ribbon **unplugged**. ST-LINK V3 on J201, USB-C to the PC.
 
 1. **Flash** (command under "Build"). Then `-rst`, or press SW605.
    - *Expect:* both panel LEDs flash at boot (`ctrl_master`'s boot flash), then
-     LED_STATUS (D601) shows the link state (step 5).
+     the LEDs show blink codes (step 5).
 2. **Serial port:** `ls -l /dev/ttyACM*` and `udevadm info /dev/ttyACM0 | grep -E
    'ID_MODEL=|ID_VENDOR_ID|ID_MODEL_ID|ID_SERIAL_SHORT'`.
    - *Expect:* model `TimeTaker`, 1209:0001, serial = the 24 hex digits of the UID.
@@ -330,8 +330,9 @@ Lane ribbon **unplugged**. ST-LINK V3 on J201, USB-C to the PC.
    - *Expect:* CHAIN_OUT (J301 pin 2), SCL (pin 3) and SDA (pin 5) stay low
      the whole time. SDA follows the 2.2 k pull-up to LANE_3V3 once the rail
      is up, because I3C is not running yet.
-5. **Panel LEDs:** LED_STATUS (D601) gives a short blip every 2 s without USB
-   enumerated, blinks at 1 Hz with USB up and no session, and is steady while
-   the console is connected. LED_ACT (D602) flashes on traffic.
+5. **Panel LEDs** (fault codes since 2026-12-03, `panel_code.h`,
+   `ControlModule/LED_CODES.html`): dark when all is well. D601 shows 6
+   flashes with no app connected (4 while BOOT_SEL is unprogrammed, 3 without
+   a working nRF); D602 stays dark with the lane rail off.
 6. **Lane rail current** (HARDWARE_REFERENCE §7), if a lane is at hand: not
    part of C0. Measure it in C1.

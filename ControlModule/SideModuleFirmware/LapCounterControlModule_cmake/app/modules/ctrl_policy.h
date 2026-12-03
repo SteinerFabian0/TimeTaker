@@ -35,8 +35,8 @@
  *   bridge  NODE_LIST's BLE node follows STATUS bleBridge (nrf_link_proto's
  *           liveness rule): ABSENT / OK / FAULT (version mismatch).
  *
- * Panel (panel_manager): LED_STATUS shows session > link > nothing; BTN2 LONG
- * aborts a running start sequence (the EVT_BUTTON goes out as well).
+ * Panel (panel_manager): BTN2 LONG aborts a running start sequence (the
+ * EVT_BUTTON goes out as well). The LED blink codes are in panel_code.
  */
 
 #pragma once
@@ -121,15 +121,6 @@ uint8_t ctrlPolicyBleNodeState(uint8_t bleBridge);
 int8_t ctrlPolicyBleRssi(uint8_t bleBridge, bool haveStats, int8_t statsRssi);
 
 /* --- Panel -------------------------------------------------------------------- */
-
-typedef enum {
-    CTRL_POLICY_LINK_UNKNOWN = 0,
-    CTRL_POLICY_LINK_NO_HOST,      /* short blip every 2 s */
-    CTRL_POLICY_LINK_NO_SESSION,   /* 1 Hz blink */
-    CTRL_POLICY_LINK_SESSION,      /* steady */
-} ctrlPolicyLink_e;
-
-ctrlPolicyLink_e ctrlPolicyPanelLink(bool anySessionOpen, bool anyLinkUp);
 
 /* button/press: hpButtonId_e / hpPressKind_e values. */
 bool ctrlPolicyButtonAborts(uint8_t button, uint8_t press, bool seqRunning);

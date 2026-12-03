@@ -157,6 +157,7 @@ static uint32_t         laneHotJoins;        /* latched, not yet handled */
 static bool             laneEnumOpen;
 static uint32_t         laneEnumDeadlineMs;
 static uint8_t          laneBusGen;          /* bus-level tag generation */
+static uint8_t          laneMostSeen;        /* most lanes present since power-up / scan (panel) */
 
 static laneSlot_t       laneSlots[LANE_MAX_LANES + 1U];   /* index 1..6 */
 
@@ -993,6 +994,7 @@ static ctrlStatus_e laneManagerPowerOff(void)
     ctrlStatus_e park   = laneChainParkBusPins();
     laneChainSetRail(false);
     laneManagerPower = LANE_POWER_OFF;
+    laneMostSeen     = 0U;
     return (status != CTRL_OK) ? status : park;
 }
 
@@ -1103,6 +1105,7 @@ ctrlStatus_e laneManagerScan(void)
     if (laneManagerPower != LANE_POWER_ON) {
         return CTRL_ERR_LANE_POWER;
     }
+    laneMostSeen = 0U;   /* a deliberate rescan accepts the lanes it finds */
     if (laneBus == BUS_DOWN) {
         return laneBusStart();
     }
@@ -1127,6 +1130,34 @@ uint8_t laneManagerPresentCount(void)
         n++;
     }
     return n;
+}
+
+void laneManagerPanelView(panelLaneIn_t *view)
+{
+    const uint8_t present = laneManagerPresentCount();
+    if (present > laneMostSeen) {
+        laneMostSeen = present;
+    }
+    uint8_t faults = 0U;
+    uint8_t lost   = 0U;
+    for (uint8_t n = 1U; n <= LANE_MAX_LANES; n++) {
+        const laneSlot_t *s = &laneSlots[n];
+        if (s->state == SLOT_ABSENT) {
+            continue;
+        }
+        if (s->state == SLOT_FAILED || s->health.faulted) {
+            faults |= LANE_LOGIC_MASK(n);
+        }
+        if (s->health.syncLost) {
+            lost |= LANE_LOGIC_MASK(n);
+        }
+    }
+    view->railOn       = laneManagerPower != LANE_POWER_OFF;
+    view->searchDone   = view->railOn && HAL_GetTick() - laneManagerRailOnMs >= LANE_MANAGER_SEARCH_MS;
+    view->present      = present;
+    view->mostSeen     = laneMostSeen;
+    view->faultMask    = faults;
+    view->syncLostMask = lost;
 }
 
 bool laneManagerNodeInfo(uint8_t lane, hpNodeInfo_t *info)

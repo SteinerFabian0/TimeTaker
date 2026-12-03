@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TimeTaker LED Codes</title>
+<!-- Printable sheet. Source of truth: SideModuleFirmware/LapCounterControlModule_cmake/app/modules/panel_code.h -->
+<style>
+  :root { --ink: #111; --muted: #555; --rule: #bbb; --led: #d0021b; --off: #e6e6e6; --bg: #fff; }
+  @page { size: A4 portrait; margin: 14mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; background: var(--bg); color: var(--ink);
+         font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 22px; margin: 0 0 2px; }
+  .sub { color: var(--muted); margin: 0 0 14px; }
+  .rule { display: flex; gap: 16px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--rule);
+          border-radius: 6px; margin-bottom: 16px; }
+  .rule div { flex: 1 1 200px; }
+  h2 { font-size: 16px; margin: 18px 0 6px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  h2 small { font-weight: normal; color: var(--muted); font-size: 12px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; vertical-align: middle; padding: 6px 6px; border-bottom: 1px solid var(--rule); }
+  th { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  td.n { width: 52px; font-weight: 700; font-size: 15px; white-space: nowrap; }
+  td.p { width: 230px; }
+  td.do { color: var(--muted); font-size: 12px; }
+  svg { display: block; width: 100%; max-width: 230px; height: 18px; }
+  .on { fill: var(--led); } .gap { fill: var(--off); }
+  .board { margin: 6px 0 0; border: 1px solid var(--rule); border-radius: 6px; padding: 10px 12px; }
+  .leds { display: flex; gap: 28px; align-items: center; flex-wrap: wrap; }
+  .led { display: flex; align-items: center; gap: 8px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--led); flex: none; }
+  footer { margin-top: 14px; color: var(--muted); font-size: 11px; }
+  @media (max-width: 560px) { td.p { width: 120px; } td.do { display: none; } th.do { display: none; } }
+  @media print { body { padding: 0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>TimeTaker control box: LED codes</h1>
+  <p class="sub">Two red LEDs. <b>Both dark = everything is fine.</b></p>
+
+  <div class="board">
+    <div class="leds">
+      <div class="led"><span class="dot"></span><b>Left: D602, Lanes</b></div>
+      <div class="led"><span class="dot"></span><b>Right: D601, Control box</b></div>
+    </div>
+  </div>
+
+  <div class="rule" style="margin-top:10px">
+    <div><b>How to read:</b> count the flashes, then a long pause, then it repeats. Each LED shows only its most
+      important problem (lowest number first).</div>
+    <div><b>At power-up:</b> both LEDs flash 4 times quickly (lamp test). That is not a code.</div>
+  </div>
+
+  <h2>Left LED: lanes <small>only while lane power is on</small></h2>
+  <table>
+    <tr><th>Code</th><th>Pattern</th><th>Meaning</th><th class="do">Try</th></tr>
+    <tr><td class="n">1</td><td class="p" data-code="1"></td><td>A lane dropped off: fewer lanes than were there</td><td class="do">Check the ribbon cables from the box to the last lane</td></tr>
+    <tr><td class="n">2</td><td class="p" data-code="2"></td><td>A lane reports a fault: sensor or lane error, setup failed, or wrong lane firmware</td><td class="do">See the app's status page for which lane</td></tr>
+    <tr><td class="n">3</td><td class="p" data-code="3"></td><td>A lane lost the timing signal (SYNC)</td><td class="do">Reseat that lane's ribbon cable</td></tr>
+    <tr><td class="n">4</td><td class="p" data-code="4"></td><td>Lane power is on, but no lane answers</td><td class="do">Is lane 1 plugged in? Ribbon the right way round?</td></tr>
+  </table>
+
+  <h2>Right LED: control box, connection, race</h2>
+  <table>
+    <tr><th>Code</th><th>Pattern</th><th>Meaning</th><th class="do">Try</th></tr>
+    <tr><td class="n">On</td><td class="p" data-code="steady"></td><td>Crash loop: the box stopped itself after repeated crashes</td><td class="do">Needs reflashing</td></tr>
+    <tr><td class="n">1</td><td class="p" data-code="1"></td><td>Power fault: USB protection tripped, or the external power board</td><td class="do">Different cable / power supply</td></tr>
+    <tr><td class="n">2</td><td class="p" data-code="2"></td><td>The box restarted after a crash (clears when an app connects)</td><td class="do">Connect the app; it keeps the log</td></tr>
+    <tr><td class="n">3</td><td class="p" data-code="3"></td><td>Bluetooth module not answering, or wrong Bluetooth firmware</td><td class="do">Power-cycle; USB still works</td></tr>
+    <tr><td class="n">4</td><td class="p" data-code="4"></td><td>Setup problem: option bytes not programmed, or settings were lost (clears when an app connects)</td><td class="do">Option bytes: see BENCH_TESTS F-4</td></tr>
+    <tr><td class="n">5</td><td class="p" data-code="5"></td><td>A start sequence was aborted by a lane (shows for 30 s)</td><td class="do">Check the lanes, restart the start</td></tr>
+    <tr><td class="n">6</td><td class="p" data-code="6"></td><td>No app connected (USB or Bluetooth)</td><td class="do">Open the app and connect</td></tr>
+  </table>
+
+  <footer>Flash 0.25 s on / 0.35 s off; 1.6 s pause between repeats. A power fault and an aborted start
+    show for 30 s after the last one.</footer>
+</main>
+<script>
+  // Draw each pattern as a timeline: red = lit, grey = dark. Timings match panel_code.h.
+  const ON = 250, OFF = 350, PAUSE = 1600, W = 230, H = 18;
+  const cycle = n => n * (ON + OFF) - OFF + PAUSE;
+  const longest = cycle(6);
+  for (const td of document.querySelectorAll('td[data-code]')) {
+    const c = td.dataset.code;
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    svg.setAttribute('role', 'img');
+    const rect = (x, w, cls) => {
+      const r = document.createElementNS(ns, 'rect');
+      r.setAttribute('x', x); r.setAttribute('y', 3); r.setAttribute('width', Math.max(w, 1));
+      r.setAttribute('height', H - 6); r.setAttribute('rx', 2); r.setAttribute('class', cls);
+      svg.appendChild(r);
+    };
+    const scale = W / longest;
+    if (c === 'steady') {
+      rect(0, W, 'on');
+      svg.setAttribute('aria-label', 'steady on');
+    } else {
+      const n = Number(c);
+      rect(0, W, 'gap');
+      for (let i = 0; i < n; i++) rect(i * (ON + OFF) * scale, ON * scale, 'on');
+      svg.setAttribute('aria-label', `${n} flashes, pause`);
+    }
+    td.appendChild(svg);
+  }
+</script>
+</body>
+</html>

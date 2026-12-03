@@ -97,14 +97,6 @@ uint32_t ctrlPolicyBindAllowS(uint16_t windowS, uint32_t maxS)
 
 /* --- Panel -------------------------------------------------------------------- */
 
-ctrlPolicyLink_e ctrlPolicyPanelLink(bool anySessionOpen, bool anyLinkUp)
-{
-    if (anySessionOpen) {
-        return CTRL_POLICY_LINK_SESSION;
-    }
-    return anyLinkUp ? CTRL_POLICY_LINK_NO_SESSION : CTRL_POLICY_LINK_NO_HOST;
-}
-
 bool ctrlPolicyButtonAborts(uint8_t button, uint8_t press, bool seqRunning)
 {
     return button == (uint8_t)HP_BUTTON_BTN2 && press == (uint8_t)HP_PRESS_LONG && seqRunning;

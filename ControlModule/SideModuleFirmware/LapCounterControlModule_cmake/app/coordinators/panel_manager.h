@@ -1,11 +1,12 @@
 /*
  * Panel manager: what the box shows and what its buttons mean.
  *
- * LED_STATUS (D601) shows the host link:
- *   short blip every 2 s   no host (USB not enumerated)
- *   1 Hz blink             USB up, no session yet (web app not connected)
- *   steady                 a web app has an open session
- * LED_ACT (D602) flashes on host traffic (frames in, events out).
+ * LEDs are fault indicators, DARK when all is well (decided 2026-12-03).
+ * After the boot lamp test, each LED plays the highest-priority blink code
+ * of its area (panel_code.h has the table, ControlModule/LED_CODES.html the
+ * printable sheet):
+ *   D602 LED_ACT (left)     lanes
+ *   D601 LED_STATUS         control board, links (USB/BLE/app), race
  *
  * Buttons: every classified press of BTN1..BTN3 becomes an EVT_BUTTON. What a
  * press MEANS is the web app's decision, for example "BTN1 = start sequence"
@@ -22,11 +23,17 @@
 
 #pragma once
 
+#include <stdint.h>
+
 #include "ctrl_status.h"
+
+/* The nRF says hello within about a second of power-up; before this, an
+ * absent bridge is not a fault yet. */
+#define PANEL_MANAGER_BLE_GRACE_MS  5000U
 
 /* ledsFreeAtMs: HAL_GetTick() value from which the panel may drive the LEDs,
  * so a boot flash started by ctrl_master plays out first. Buttons work at
- * once. */
+ * once. Call after settingsStoreInit() and faultGuardInit(). */
 ctrlStatus_e panelManagerInit(uint32_t ledsFreeAtMs);
 
 ctrlStatus_e panelManagerRun(void);

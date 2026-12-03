@@ -141,6 +141,16 @@ uint32_t ctrlMasterGetUsbFaults(void)
     return ctrlUsbFaults;
 }
 
+bool ctrlMasterPowerFaultRecent(uint32_t nowMs)
+{
+    for (uint8_t i = 0U; i < 2U; i++) {
+        if (ctrlFaultSeen[i] && nowMs - ctrlFaultLastMs[i] < CTRL_MASTER_POWER_FAULT_SHOW_MS) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* USB_FAULT: the TPD4S201 cut VBUS; if we still run, it has cleared.
  * EXT_PWR_FAULT: nothing is connected to J302 yet; reported all the same so a
  * floating line shows up on the bench (SYSTEM_ARCHITECTURE §12.2 makes it the

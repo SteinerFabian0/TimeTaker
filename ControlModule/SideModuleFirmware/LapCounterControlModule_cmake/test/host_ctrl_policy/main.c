@@ -157,10 +157,6 @@ static void testBind(void)
 
 static void testPanel(void)
 {
-    check("panel: session open -> steady", ctrlPolicyPanelLink(true, true) == CTRL_POLICY_LINK_SESSION
-          && ctrlPolicyPanelLink(true, false) == CTRL_POLICY_LINK_SESSION);
-    check("panel: link, no session -> 1 Hz", ctrlPolicyPanelLink(false, true) == CTRL_POLICY_LINK_NO_SESSION);
-    check("panel: nothing -> blip", ctrlPolicyPanelLink(false, false) == CTRL_POLICY_LINK_NO_HOST);
     check("panel: BTN2 LONG while running aborts", ctrlPolicyButtonAborts(HP_BUTTON_BTN2, HP_PRESS_LONG, true));
     check("panel: BTN2 LONG while idle does not", !ctrlPolicyButtonAborts(HP_BUTTON_BTN2, HP_PRESS_LONG, false));
     check("panel: BTN2 SHORT / VERY_LONG do not", !ctrlPolicyButtonAborts(HP_BUTTON_BTN2, HP_PRESS_SHORT, true)

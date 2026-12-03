@@ -70,6 +70,7 @@ suite host_lane_logic  "$CTRL/app/modules/lane_logic.c"
 suite host_ctrl_policy "$CTRL/app/modules/ctrl_policy.c"
 suite host_button     "$CTRL/app/modules/button_logic.c"
 suite host_led        "$CTRL/app/modules/led_pattern.c" "$CTRL/app/modules/indicator_led.c"
+suite host_panel_code "$CTRL/app/modules/panel_code.c"
 
 if [ "$failed" -eq 0 ]; then
     echo "ALL SUITES PASSED"

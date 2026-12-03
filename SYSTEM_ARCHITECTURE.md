@@ -297,7 +297,7 @@ LapCounterControlModule_cmake/
       host_manager.c/h       sessions on USB and BLE: HELLO/bind, request dispatch, event pump, streams
       lane_manager.c/h       lane chain: power, enumeration, config push, SYNC align, event collection, health
       sequence_manager.c/h   start sequence, scheduled actions at sysUs ("timeline"), abort
-      panel_manager.c/h      LED_STATUS/LED_ACT patterns, BTN1-3 → host events + local fallbacks
+      panel_manager.c/h      LED fault codes (panel_code), BTN1-3 → host events + local fallbacks
       (power_manager.c/h)    later: power board node, telemetry, reflexes (§12)
       (display_manager.c/h)  later: Arduino HDMI on UART4
     modules/                 one owner per peripheral and pin; no policy

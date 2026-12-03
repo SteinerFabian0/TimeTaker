@@ -29,14 +29,14 @@ any of them left on.
 
 **C0-1 Flash and boot.** Ribbon unplugged, `debug_GCC_main`.
 1. Flash (`-e all` first on a new chip), `-rst`.
-2. *Expect:* both panel LEDs flash 4× (boot flash), then D601 blips every 2 s
-   (no USB host yet).
+2. *Expect:* both panel LEDs flash 4× (boot lamp test), then D601 plays its
+   blink code (`ControlModule/LED_CODES.html`): 6 = no app; 4 before F-4; 3
+   without the nRF. D602 dark (lane rail off).
 3. *If not:* SWD connect at all? `mode=UR` under reset. VDD 3.3 V, HSE running
    (scope PH0: 24 MHz). If the probe loses the core, set `CTRL_DISABLE_IDLE_WFI`.
 
 **C0-2 USB port.** `ls -l /dev/ttyACM*`, `udevadm info /dev/ttyACM0`.
-*Expect:* model `TimeTaker`, 1209:0001, serial = 24 hex digits of the UID; D601
-blinks 1 Hz. *If not:* `dmesg`; USB_FAULT (PB12) low means the TPD4S201 cut
+*Expect:* model `TimeTaker`, 1209:0001, serial = 24 hex digits of the UID. *If not:* `dmesg`; USB_FAULT (PB12) low means the TPD4S201 cut
 VBUS.
 
 **C0-3 HELLO.** tt bench client: HELLO, NODE_LIST, STATUS.
@@ -44,7 +44,8 @@ VBUS.
 EVT_BOOT is evSeq 0 (RESUME from 0 shows it) with resetCause POWER_ON;
 NODE_LIST: CTRL (boardType CONTROL, imageCrc 0: no image header in v1) and BLE
 (ABSENT without the nRF); STATUS lastError 0 — or ERR_OPTION_BYTES (-71) on a
-chip optprog.py has not seen (F-4). D601 steady while connected.
+chip optprog.py has not seen (F-4). D601 dark while connected (or code 4
+before F-4, code 3 without the nRF).
 
 **C0-4 Buttons.** Press BTN1/2/3 short, 1 s, 5 s.
 *Expect:* EVT_BUTTON per press: SHORT / LONG / VERY_LONG. *If not:* PC13/PC15/PE2
@@ -210,7 +211,7 @@ writes and 20 writes in a row (credits: `nrfLinkStats.dataFramesOut`, no
 
 **B-3 Web app over BLE, binding.** Bind list empty (BIND_REMOVE{0…0} over USB).
 1. Connect the web app over BLE: HELLO OK with bindState UNBOUND; any other
-   request ERR_NOT_BOUND; nRF LED double blink; no events arrive.
+   request ERR_NOT_BOUND; nRF LED steady on (connected, not bound); no events arrive.
 2. Hold SW501 2 s: EVT_BUTTON{BLE_BIND, LONG}, EVT_BIND_CHANGED{WINDOW_OPENED},
    then {ADDED}; the session works now (events arrive), LED 3 flashes then steady.
 3. Reconnect later: BOUND at once.

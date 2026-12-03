@@ -176,11 +176,14 @@ All LEDs are red 5 mm THT parts.
 
 | Ref | Name | Driven by | Notes |
 |---|---|---|---|
-| D601 | LED_STATUS | PB13, TIM8_CH2 PWM | 1 k |
-| D602 | LED_ACT | PB8, TIM1_CH1 PWM | 1 k |
+| D601 | LED_STATUS | PB13, TIM8_CH2 PWM | 1 k. Fault code: control board, links, race |
+| D602 | LED_ACT | PB8, TIM1_CH1 PWM | 1 k. Fault code: lanes. The **left** one |
 | D603 | BLE_LED | nRF P0.20, GPIO on/off, active high | 1 k. **The nRF52805 has no PWM**, so no dimming. |
 | D402 | PWR | DVDD_3V3, hard-wired | 2 k, always on |
 | D403 | LANE | LANE_3V3, hard-wired | 2 k, shows lane power |
+
+D601/D602 are fault indicators: dark when all is well, N flashes + pause for
+fault N (`panel_code.h`, printable sheet `ControlModule/LED_CODES.html`).
 | SW601–603 | BTN1/2/3 | PC15/PC13/PE2 | Active low, internal pull-ups |
 | SW501 | BLE_BIND | nRF P0.00 | To GND. R501 10 k pull-up, so it works before firmware. |
 | SW604 | BOOT | BOOT0 via 1 k | Hold BOOT and tap NRST to enter the ROM bootloader (USB DFU) |

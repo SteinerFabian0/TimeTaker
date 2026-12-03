@@ -41,9 +41,9 @@ typedef enum {
     INDICATOR_LED_COUNT
 } indicatorLed_e;
 
-/* Panel LEDs sit next to the driver's hands: a third of full brightness is
- * plenty and keeps a dark room comfortable. */
-#define INDICATOR_LED_DEFAULT_LEVEL  350U
+/* Full brightness for now (user, 2026-12-03): the LEDs only light for
+ * faults. Was 350 (a third) when they showed link state all the time. */
+#define INDICATOR_LED_DEFAULT_LEVEL  LED_LEVEL_MAX
 
 /*
  * Adopts the CubeMX PWM periods, programs the default level and leaves both
