@@ -70,6 +70,23 @@ this file whenever you hit a new one.
   bank 2 can be written while code runs from bank 1. Flash ECC errors raise
   an NMI. (control `flash_drv.c`, `fault_guard.c`)
 - **TRNG** exists on the C542. (control `rng.c`)
+- **UID / OTP / RO area (0x08FFE000-0x08FFFFFF) needs an MPU region** marked
+  Normal non-cacheable, read-only, no execute, because the ICACHE is on.
+  Without it, `HAL_GetDeviceUniqueID()` takes a precise bus fault
+  (CFSR 0x8200, BFAR 0x08FFF800). The control project had no region and looped
+  through HardFault resets about 30 times a second; the lane project already
+  had it. Fixed in the control `.ioc2` + `mx_cortex_mpu.c` on 2026-12-03 (first
+  board bring-up). Keep that region in any regenerate.
+- **Blank chip → ROM bootloader until a power-on:** `FLASH_ACR.EMPTY` is
+  latched at POR and not cleared by a system reset, so right after the first
+  flash the chip still boots into system memory (PC 0x0BF8xxxx). A power cycle
+  or an option-byte reload (OBL launch, which CubeProgrammer's `-ob` does)
+  clears it.
+- **SWD reads while the core sleeps (WFI) return zeros** (DBGMCU_CR = 0).
+  Halt first (`-halt ... -run`) to read peripherals or RAM. (2026-12-03)
+- **SWD clock on the first control board:** 1 MHz and up fails
+  (DEV_TARGET_CMD_ERR); 480 kHz is reliable (`freq=480`). With that, AP 0
+  works for CubeProgrammer, so `ap=1` was not needed there. (2026-12-03)
 - **SWD: the M33 AHB-AP is access port 1.** STM32CubeProgrammer needs
   `-c port=SWD ap=1`, ST-LINK_gdbserver `-m 1`; the ST-LINK V3 adapter needs
   its 0R jumpers. (lane `.vscode/launch.json`, Yuhka hub; `BRINGUP.md`)

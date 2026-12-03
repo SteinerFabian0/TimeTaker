@@ -124,6 +124,16 @@ The firmware calls the "generated only" blocks when it needs them (`mx_spi2_init
 
 ## Firmware status
 
+**2026-12-03, first board on the bench (SWD only, USB not connected yet).**
+Chip blank, RDP 0. Flashed over J201 at 480 kHz. First boot looped in HardFault
+(UID read without an MPU region, see STM32C5_NOTES); fixed in the `.ioc2` and
+`mx_cortex_mpu.c`, then the main loop idled in WFI. Clock registers: HSEON/HSERDY
+set, HSEBYP clear (crystal, not bypass), PSI from HSE at 24 MHz ref, PSISRDY
+set, SYSCLK = PSIS. The ppm check is still open (SYNC 1 kHz, C0-5). Option bytes: IWDG_STDBY = 0
+written and active (OPTSR 0x2010EDD8); BOOT_SEL left at 0 until F-4 (needs USB).
+Then the `PinTest/` image went on for a continuity check: reflash this firmware
+afterwards.
+
 Updated 2026-11-18 (task cards C1–C6, no board; C7 removed the same day:
 no field update in v1). Everything in `CONTROL_FIRMWARE_GUIDE.md` §9 C1–C6
 that can be written without hardware is written, builds and is host-tested;

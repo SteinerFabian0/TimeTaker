@@ -30,8 +30,9 @@ B=~/.local/share/stm32cube/bundles
 export PATH=$(ls -d $B/cmake/*/bin|tail -1):$(ls -d $B/ninja/*/bin|tail -1):$(ls -d $B/gnu-tools-for-stm32/*/bin|tail -1):$PATH
 cmake --preset debug_GCC_main && cmake --build --preset debug_GCC_main
 P=$B/programmer/2.23.0/bin/STM32_Programmer_CLI
-$P -c port=SWD mode=UR -e all                                                # new chip only
-$P -c port=SWD mode=UR -w build/debug_GCC_main/LapCounterControlModule.elf -v -rst
+$P -c port=SWD mode=UR freq=480 reset=HWrst -e all                           # new chip only
+$P -c port=SWD mode=UR freq=480 reset=HWrst -w build/debug_GCC_main/LapCounterControlModule.elf -v -rst
+# freq=480: the first board fails at >= 1 MHz. Pin test image: ../PinTest/build_flash.sh
 ```
 
 Option bytes (new chip, after C0 works; BENCH F-4 first with `--dry-run`):

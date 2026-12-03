@@ -5774,8 +5774,8 @@ solution:
                 "attributes": [
                   {
                     "_foreignKey": "ATTR_0",
-                    "memory_type": "DEVICE",
-                    "device_attribute": "NGNRNE"
+                    "memory_type": "NORMAL",
+                    "write_policy": "NCACHEABLE"
                   },
                   {
                     "_foreignKey": "ATTR_1",
@@ -5816,12 +5816,12 @@ solution:
                 "regions": [
                   {
                     "_foreignKey": "REGION_0",
-                    "access_permission": "ONLY_PRIV_RW",
+                    "access_permission": "ALL_RO",
                     "attribute_number": 0,
-                    "base_address": 0,
-                    "instruction_access": true,
-                    "limit_address": 31,
-                    "use_region": false
+                    "base_address": 150986752,
+                    "instruction_access": false,
+                    "limit_address": 150994943,
+                    "use_region": true
                   },
                   {
                     "_foreignKey": "REGION_1",
