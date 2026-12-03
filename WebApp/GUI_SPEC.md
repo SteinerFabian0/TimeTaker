@@ -910,6 +910,9 @@ Built 2026-11-24 (`app/pages/status.ts`, wiring in `app/lib/device.ts`):
 - **Lane power** switches on by itself once per boot of the control module
   (the rail is off after every boot); switched off here, it stays off until
   the next boot.
+- The **Lane power** check is green only with the rail on and at least one
+  lane present. Rail on with no lane present is a warning (orange): the power
+  is fine, but nothing can be timed.
 - **Cards:** control module and BLE bridge side by side; then the **Lanes**
   panel, two lanes per row (1 2 / 3 4 / 5 6, one per row on narrow screens),
   up to the track's lane count (more if more are present). Each lane card

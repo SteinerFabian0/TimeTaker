@@ -146,7 +146,7 @@ export interface CheckInfo {
 export const CHECKS: readonly CheckInfo[] = [
   { id: 'ctrl.link', part: 'control', title: 'Link responding', description: 'A session is open and STATUS answers (fail when not connected or STATUS is older than statusStaleMs).' },
   { id: 'ctrl.settings', part: 'control', title: 'Settings intact', description: 'STATUS.settingsDefaults: warn when the stored settings were lost at boot and defaults loaded (name, BLE, lane table, references).' },
-  { id: 'ctrl.lanePower', part: 'control', title: 'Lane power', description: 'STATUS.lanesPowered: warn while the lane rail is off (no lane can join).' },
+  { id: 'ctrl.lanePower', part: 'control', title: 'Lane power', description: 'STATUS.lanesPowered / lanesPresent: warn while the lane rail is off (no lane can join), or on with no lane present (nothing to time).' },
   { id: 'ctrl.usbFaults', part: 'control', title: 'USB faults', description: 'STATUS.usbFaults (USB-C port protector trips since boot): warn >= usbFaultsWarn, fail >= usbFaultsFail.' },
   { id: 'ctrl.errors', part: 'control', title: 'Errors', description: 'STATUS.errorCount / lastError (faults since boot): warn >= errorsWarn.' },
   { id: 'ctrl.loopTime', part: 'control', title: 'Loop time', description: 'STATUS.loopMaxMs, the longest super-loop pass: warn >= loopWarnMs, fail >= loopFailMs.' },
@@ -219,9 +219,11 @@ function controlChecks(i: HealthInputs, t: HealthThresholds, online: boolean): C
   out.push(st.settingsDefaults
     ? mk('ctrl.settings', 'warn', 'settings were lost at boot: defaults loaded (check name, BLE, lane table, references)', 1)
     : mk('ctrl.settings', 'ok', 'intact', 0));
-  out.push(st.lanesPowered
-    ? mk('ctrl.lanePower', 'ok', `on, ${st.lanesPresent} lane(s)`, st.lanesPresent)
-    : mk('ctrl.lanePower', 'warn', 'lane power off', 0));
+  out.push(!st.lanesPowered
+    ? mk('ctrl.lanePower', 'warn', 'lane power off', 0)
+    : st.lanesPresent === 0
+      ? mk('ctrl.lanePower', 'warn', 'on, but no lanes connected', 0)   // power is fine, but nothing to time
+      : mk('ctrl.lanePower', 'ok', `on, ${st.lanesPresent} lane(s)`, st.lanesPresent));
   const usb = upper(st.usbFaults, t.usbFaultsWarn, t.usbFaultsFail);
   out.push(mk('ctrl.usbFaults', usb, usb === 'ok' ? 'none' : `${st.usbFaults} USB fault trip(s) since boot`, st.usbFaults));
   const err = upper(st.errorCount, t.errorsWarn, Number.POSITIVE_INFINITY);

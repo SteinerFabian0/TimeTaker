@@ -597,9 +597,9 @@ copied here as `ble_link_protocol.h`.
 | Event | Action |
 |---|---|
 | BLE HELLO, clientId on the list | `BOUND`, touch its LRU stamp, send nRF `UI_STATE{bound}` |
-| BLE HELLO, not on the list, window open | add it, `BOUND`, send `CUE{BIND_ACCEPTED}` |
+| BLE HELLO, not on the list, window open | add it, `BOUND`, send `CUE{BIND_ACCEPTED}`, close the window (`WINDOW_CLOSED`, LED steady at once) |
 | BLE HELLO, not on the list, window closed | `UNBOUND`, start a 60 s timer, send `UI_STATE{unbound}` |
-| Window opens while an UNBOUND session is open | bind it live (same as above) |
+| Window opens while an UNBOUND session is open | bind it live (same as above, the window closes again) |
 | 60 s UNBOUND | send nRF `KICK` |
 | nRF `BUTTON{LONG}` (2 s) | open the window for 60 s, send `UI_STATE{pairing}` |
 | nRF `BUTTON{VERY_LONG}` (10 s) | clear the list, close the window, send `CUE{BINDS_CLEARED}`; an open BLE session drops to `UNBOUND` |

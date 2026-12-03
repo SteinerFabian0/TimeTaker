@@ -219,7 +219,8 @@ writes and 20 writes in a row (credits: `nrfLinkStats.dataFramesOut`, no
 1. Connect the web app over BLE: HELLO OK with bindState UNBOUND; any other
    request ERR_NOT_BOUND; nRF LED steady on (connected, not bound); no events arrive.
 2. Hold SW501 2 s: EVT_BUTTON{BLE_BIND, LONG}, EVT_BIND_CHANGED{WINDOW_OPENED},
-   then {ADDED}; the session works now (events arrive), LED 3 flashes then steady.
+   then {ADDED}, {WINDOW_CLOSED}; the session works now (events arrive), LED 3
+   flashes then steady at once (the bind closed the window).
 3. Reconnect later: BOUND at once.
 4. Wait 60 s unbound (another browser): KICK, EVT_BIND_CHANGED{REJECTED}.
 5. SW501 10 s: {CLEARED}, LED one long flash, the open session UNBOUND.
@@ -229,9 +230,10 @@ writes and 20 writes in a row (credits: `nrfLinkStats.dataFramesOut`, no
 *2026-12-03, first board (Fedora laptop, Chrome with the experimental web
 platform flag, USB unplugged):* steps 1–2 pass: connected over BLE, bound with
 SW501 2 s, lane power switched from the app (lane power LED follows). The BLE
-LED kept slow-blinking after the bind until the 60 s window
-(`HOST_MANAGER_BIND_WINDOW_S`) ran out, then went steady: a live bind does not
-close the window, so that is per spec. Steps 3–6 not run yet.
+LED kept slow-blinking after the bind until the 60 s window ran out. Changed
+since (not flashed yet): a BLE bind now closes the window at once, so step 2
+ends with WINDOW_CLOSED and the LED steady right after the 3 flashes. Steps
+3–6 not run yet.
 
 **B-4 Pull USB mid-race, finish on BLE** (SYSTEM_ARCHITECTURE §14 step 6).
 *Expect:* identical standings after RESUME over BLE; EVT_BLE_LINK UP with

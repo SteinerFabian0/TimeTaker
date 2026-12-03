@@ -301,6 +301,30 @@ describe('binding over BLE', () => {
 });
 
 describe('binding rules shared with the firmware', () => {
+  test('a BLE bind closes the window at once (live and at HELLO)', async () => {
+    const t = rig();
+    await t.run(async () => {
+      const dev = t.sim();
+      const changes = (): number[] => dev.eventLog().filter((e) => e.name === 'EVT_BIND_CHANGED').map((e) => e.value['change'] as number);
+      // live: connect first, button second
+      const a = t.session(dev, {}, { kind: 'ble', clientId: new Uint8Array(16).fill(9), clientKind: ClientKind.WEBAPP });
+      const connecting = a.connect();
+      await t.until(() => a.state === 'unbound');
+      dev.pressBleButton(PressKind.LONG);
+      assert.equal((await connecting).bindState, BindState.BOUND);
+      assert.equal(dev.pairingWindowOpen, false);
+      assert.deepEqual(changes(), [BindChange.WINDOW_OPENED, BindChange.ADDED, BindChange.WINDOW_CLOSED]);
+      await a.close();
+      // at HELLO: button first, connect second
+      dev.pressBleButton(PressKind.LONG);
+      assert.equal(dev.pairingWindowOpen, true);
+      const b = t.session(dev, {}, { kind: 'ble', clientId: new Uint8Array(16).fill(10), clientKind: ClientKind.WEBAPP });
+      assert.equal((await b.connect()).bindState, BindState.BOUND);
+      assert.equal(dev.pairingWindowOpen, false);
+      assert.deepEqual(changes().slice(3), [BindChange.WINDOW_OPENED, BindChange.ADDED, BindChange.WINDOW_CLOSED]);
+    });
+  });
+
   test('the zero clientId is never bound, even with the window open', async () => {
     const t = rig();
     await t.run(async () => {

@@ -42,8 +42,9 @@
  *     HELLO while it waits). At expiry: EVT_BIND_CHANGED REJECTED, then the
  *     link drops (EVT_BLE_LINK DOWN, reason 0x16). [A3]
  *   - The window opening (BLE button LONG, BIND_ALLOW) binds an open
- *     UNBOUND session live: ADDED, session BOUND, kick timer cancelled. The
- *     window stays open for its full time after a bind. [A4]
+ *     UNBOUND session live: ADDED, session BOUND, kick timer cancelled. A
+ *     BLE bind (live or at HELLO) closes the window at once: ADDED, then
+ *     WINDOW_CLOSED (firmware hostManagerWindowCloseOnBind). [A4]
  *   - BLE button VERY_LONG: EVT_BUTTON, then CLEARED, then WINDOW_CLOSED (if
  *     it was open); an open BLE session drops to UNBOUND (new kick timer).
  *   - BIND_ALLOW{0} closes the window (WINDOW_CLOSED only if it was open).
@@ -1094,6 +1095,7 @@ export class SimDevice implements SimLinkHost<Link> {
     } else if (this.#window && !isZero(clientId)) {
       bindState = BindState.BOUND;
       this.#bindAddOrTouch(clientId, clientName);
+      this.#closeWindow();
     } else {
       bindState = BindState.UNBOUND;
     }
@@ -1399,6 +1401,7 @@ export class SimDevice implements SimLinkHost<Link> {
     const timer = this.#later(seconds * 1000, () => { this.#window = null; this.#bindEvent(BindChange.WINDOW_CLOSED, null); });
     this.#window = { untilMs: this.scheduler.now() + seconds * 1000, timer };
     this.#bindEvent(BindChange.WINDOW_OPENED, null);
+    let bound = false;
     for (const l of this.#links) {
       const s = l.session;
       if (l.kind === 'ble' && s && s.bindState === BindState.UNBOUND && !isZero(s.clientId)) {
@@ -1407,8 +1410,10 @@ export class SimDevice implements SimLinkHost<Link> {
         l.kickTimer = null;
         this.#bindAddOrTouch(s.clientId, s.clientName);
         this.#kick();
+        bound = true;
       }
     }
+    if (bound) this.#closeWindow();
   }
 
   #closeWindow(): void {

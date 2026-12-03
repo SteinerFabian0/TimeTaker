@@ -38,7 +38,7 @@ with the boards follows `BRINGUP.md` (order, flashing, CubeMX items, risks). The
 | "Sleep the lane for 20 s after a pass"? | Keep the logic and drop the literal sleep. Use a **host-set holdoff**: after a pass the lane drops to a slow watch rate (for example 100 Hz) and *flags* any event inside the window. It never goes blind. This is a config knob, so it needs no architecture change (§2.4). |
 | USB identity | USB CDC-ACM device with the product string **"TimeTaker"**. The web app uses Web Serial and filters by VID/PID. |
 | BLE | The nRF52805 is a **dumb bridge**: Nordic UART Service ↔ USART1. It advertises as **"TimeTaker"**. It never parses the host protocol. |
-| BLE binding | Hold the button 2 s to open a 60 s pairing window (fast-blinking LED). The STM stores the list of bound web app client IDs. Over USB you are always trusted, and you can bind from there too (§9.5). |
+| BLE binding | Hold the button 2 s to open a 60 s pairing window (slow-blinking LED); the first device that binds closes it. The STM stores the list of bound web app client IDs. Over USB you are always trusted, and you can bind from there too (§9.5). |
 | Firmware updates (control STM, lanes, nRF) | **v1: no field update.** Every board is flashed over SWD / Tag-Connect. No bootloader on any board; the freed RAM buffers events. A field update is deferred; the control bootloader that was built is at git tag `archive/bootloader-update` (§10). Recovery: SWD, or BOOT + NRST → ROM USB DFU. |
 | Lane firmware update later | An I3C lane bootloader fed through the control module (the ROM has no I3C). The cheap hooks stay reserved (§10). |
 | One protocol for USB and BLE | Yes. Same frames and same messages. A session can drop on one transport and **resume on the other without losing a crossing** (§7.4). |
@@ -686,7 +686,7 @@ stateless.
 
 | Button (SW501) | Action |
 |---|---|
-| Hold 2 s | Open the pairing window for 60 s |
+| Hold 2 s | Open the pairing window for 60 s (closes as soon as a device binds) |
 | Hold 10 s | Clear all bindings (the LED changes pattern at 10 s; release to confirm) |
 | Short press | Show status (blink the LED once) |
 

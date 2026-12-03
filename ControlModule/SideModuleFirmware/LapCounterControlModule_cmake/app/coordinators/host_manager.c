@@ -217,6 +217,17 @@ static bool hostManagerBindAdd(const uint8_t *clientId, const char *name)
     return true;
 }
 
+/* A BLE bind was accepted: the window has done its job, close it now (the LED
+ * goes from slow blink to steady at once). WINDOW_CLOSED after ADDED; the
+ * caller sends UI_STATE. */
+static void hostManagerWindowCloseOnBind(void)
+{
+    if (hostManagerWindowOpen) {
+        hostManagerWindowOpen = false;
+        hostManagerPublishBind(HP_BIND_CHANGE_WINDOW_CLOSED, NULL);
+    }
+}
+
 /* The open UNBOUND BLE session becomes BOUND now (window opened live). */
 static void hostManagerBindBleLive(void)
 {
@@ -227,6 +238,7 @@ static void hostManagerBindBleLive(void)
         hostManagerBleUnbound = false;
         hostSessionSetBindState(&hostManagerBle, (uint8_t)HP_BIND_BOUND);
         hostManagerSendCue(BLE_CUE_BIND_ACCEPTED);
+        hostManagerWindowCloseOnBind();
     }
 }
 
@@ -291,6 +303,7 @@ static uint8_t hostManagerBleHello(hostSession_t *self, const hpHelloReq_t *hell
     }
     if (d.cueAccepted) {
         hostManagerSendCue(BLE_CUE_BIND_ACCEPTED);
+        hostManagerWindowCloseOnBind();   /* UI_STATE below carries pairWindow 0 */
     }
     hostManagerBleUnbound        = d.unbound;
     hostManagerBleUnboundSinceMs = d.unboundSinceMs;

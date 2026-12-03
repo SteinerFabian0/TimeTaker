@@ -142,6 +142,12 @@ describe('health: control module', () => {
     assert.equal(findCheck(r, 'lane.present', 1)!.level, 'unknown');
     assert.match(findCheck(r, 'lane.present', 1)!.message, /power off/);
   });
+  test('lane power on with no lane present → warn; with lanes → ok', () => {
+    const none = findCheck(evaluate(inputs({ status: status({ lanesPowered: 1, lanesPresent: 0 }) })), 'ctrl.lanePower')!;
+    assert.equal(none.level, 'warn');
+    assert.match(none.message, /no lanes/);
+    assert.equal(level({ status: status({ lanesPowered: 1, lanesPresent: 2 }) }, 'ctrl.lanePower'), 'ok');
+  });
   test('USB faults: 0 ok, 1 warn, 2 warn, 3 fail', () => {
     assert.deepEqual([0, 1, 2, 3].map((n) => level({ status: status({ usbFaults: n }) }, 'ctrl.usbFaults')), ['ok', 'warn', 'warn', 'fail']);
   });
