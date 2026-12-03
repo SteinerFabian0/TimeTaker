@@ -18,6 +18,11 @@
  *   0x0800_0000  app        240 KB  (30 pages) linker script stm32c542xc_flash.ld
  *   0x0803_C000  settings    16 KB  (2 pages)  bank 2, pages 14 and 15
  *
+ * The settings pages MUST stay non-cacheable (MPU REGION_1 in the .ioc2,
+ * mx_cortex_mpu.c): the ICACHE also caches data reads of the flash, and after
+ * an erase or program it served the old bytes to the read-back check, so
+ * about every other write failed with CTRL_ERR_FLASH (first board, 2026-12-03).
+ *
  * The bootloader layout that put ctrl_boot first is at git tag
  * archive/bootloader-update.
  *

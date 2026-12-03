@@ -77,6 +77,13 @@ this file whenever you hit a new one.
   through HardFault resets about 30 times a second; the lane project already
   had it. Fixed in the control `.ioc2` + `mx_cortex_mpu.c` on 2026-12-03 (first
   board bring-up). Keep that region in any regenerate.
+- **Flash pages the firmware erases/programs need a non-cacheable MPU region
+  too.** The ICACHE caches data reads of the main flash, and erase/program do
+  not invalidate it: a read-back after programming returns the old bytes. On
+  the control board about every other settings write failed its verify
+  (ERR_FLASH) although the data was in flash. Fixed with MPU REGION_1 over
+  0x0803C000-0x0803FFFF (Normal non-cacheable, privileged RW, no execute),
+  2026-12-03. Any new flash-data area needs the same.
 - **Blank chip → ROM bootloader until a power-on:** `FLASH_ACR.EMPTY` is
   latched at POR and not cleared by a system reset, so right after the first
   flash the chip still boots into system memory (PC 0x0BF8xxxx). A power cycle

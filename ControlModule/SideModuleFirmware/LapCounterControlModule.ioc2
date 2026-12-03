@@ -5762,7 +5762,7 @@ solution:
                 "labels": [],
                 "layer": "HAL",
                 "init_type": "called",
-                "note": "MPU default configuration:\\n\\nBecause the instruction cache is enabled, the MPU must be enabled with the OTP/RO data area defined as a non-cacheable read-only region (0x08FF FE00-0x08FF FFFF range cover the full area) if the region is effectively used"
+                "note": "MPU default configuration:\\n\\nBecause the instruction cache is enabled, the MPU must be enabled with the OTP/RO data area defined as a non-cacheable read-only region (0x08FF FE00-0x08FF FFFF range cover the full area) if the region is effectively used.\\n\\nREGION_1: the settings pages 0x0803 C000-0x0803 FFFF, non-cacheable (the ICACHE served stale bytes to the read-back after erase/program), privileged RW, no execute."
               },
               "basic": {
                 "mpu_enabled": true,
@@ -5827,10 +5827,10 @@ solution:
                     "_foreignKey": "REGION_1",
                     "access_permission": "ONLY_PRIV_RW",
                     "attribute_number": 0,
-                    "base_address": 0,
-                    "instruction_access": true,
-                    "limit_address": 31,
-                    "use_region": false
+                    "base_address": 251772928,
+                    "instruction_access": false,
+                    "limit_address": 251789311,
+                    "use_region": true
                   },
                   {
                     "_foreignKey": "REGION_2",

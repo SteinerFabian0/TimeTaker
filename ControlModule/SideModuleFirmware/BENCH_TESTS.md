@@ -237,7 +237,9 @@ With a probe halted at a breakpoint the IWDG must NOT bite (frozen).
 *Expect:* the 6th boot runs without the watchdog (F-2 now hangs
 for good), lastError ERR_INVALID_STATE. Power-cycle clears it.
 **F-4 Option bytes.** `python3 tools/optprog.py --dry-run`, then without,
-then power-cycle. *Expect:* BOOT_SEL = 1, IWDG_STDBY = 0; STATUS lastError no
+then power-cycle. Without pyocd: `$P -c port=SWD mode=UR freq=480 reset=HWrst
+-ob BOOT_SEL=1` (under reset; HOTPLUG fails its verify). First board: done
+2026-12-03, OPTSR 0x2050EDD8. *Expect:* BOOT_SEL = 1, IWDG_STDBY = 0; STATUS lastError no
 longer -71. Then hold SW604 BOOT, tap SW605 NRST: the ROM DFU device appears
 (`lsusb`: 0483:df11) — this proves BOOT_SEL = 1 means "the pin decides".
 If it does NOT appear, the BOOT_SEL meaning is inverted (see optprog.py

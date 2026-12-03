@@ -134,6 +134,29 @@ written and active (OPTSR 0x2010EDD8); BOOT_SEL left at 0 until F-4 (needs USB).
 Then the `PinTest/` image went on for a continuity check: reflash this firmware
 afterwards.
 
+**2026-12-03, same board over USB (no lanes, nRF silent, no probe attached).**
+Crystal: **−14.9 ppm** (±0.7) against the NTP-disciplined host clock over
+300 s of PING sysUs (in spec, ±20 ppm). C0-2 (1209:0001, model TimeTaker, 24-digit
+serial), C0-3, tt suites `usb` and `binding` (19/19), R-1 (5 reboots, 5 bootIds,
+resetCause SOFTWARE), LANE_POWER on/off without lanes (ENUM DONE, 0 present),
+START_SEQUENCE without lanes → ERR_LANE_ABSENT: all pass. Web app (Status page
+self check, every page) works against the board. **Settings writes reported
+ERR_FLASH** about every other time, yet the record was in flash (it loaded
+after a reboot): the read-back (`memcmp` in `flashDrvProgram16`,
+`settingsRecordCheck`) got stale bytes from the ICACHE, which caches data reads
+of the flash too. Proof: with ICACHE_CR.EN cleared over SWD, 6 of 6 writes
+clean; with it on, 3 of 4 failed. **Fixed:** MPU REGION_1 over the settings
+pages (0x0803_C000–0x0803_FFFF, normal non-cacheable, privileged RW, XN; `.ioc2`
+and `mx_cortex_mpu.c`). After the fix, with the cache on: 8 of 8 writes clean,
+values survive reboots, `binding` suite clean, errorCount stays 1 (−71, F-4).
+**Option bytes done:** BOOT_SEL = 1 ("BOOT0 from the pin", per the C5 LL headers
+and CubeProgrammer's 0x44F database: "BOOT0 signal is defined by BOOT0 pin
+value (legacy mode)"). OPTSR 0x2050EDD8 (IWDG_STDBY = 0 from before). `-ob` in
+HOTPLUG mode failed its verify and left OPTSR_PRG unchanged; under reset
+(`mode=UR reset=HWrst -ob BOOT_SEL=1`) it took at once. STATUS then: lastError 0,
+errorCount 0; boots from flash (R201 holds BOOT0 low). Still to see: SW604 held +
+SW605 tapped → ROM DFU 0483:df11 (the F-4 proof).
+
 Updated 2026-11-18 (task cards C1–C6, no board; C7 removed the same day:
 no field update in v1). Everything in `CONTROL_FIRMWARE_GUIDE.md` §9 C1–C6
 that can be written without hardware is written, builds and is host-tested;
