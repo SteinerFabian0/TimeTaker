@@ -94,6 +94,7 @@ The firmware calls the "generated only" blocks when it needs them (`mx_spi2_init
 | 8 | SPI2 | Header SPI |
 | 9 | EXTI2/13/15 (buttons) | |
 | 15 | SysTick | HAL timebase |
+| 15 | PendSV | `nrf_link` USART1 RX re-arm, after the USART1 ISR (see Firmware status 2026-12-03) |
 
 ## Things the firmware must know
 
@@ -133,6 +134,21 @@ set, SYSCLK = PSIS. The ppm check is still open (SYNC 1 kHz, C0-5). Option bytes
 written and active (OPTSR 0x2010EDD8); BOOT_SEL left at 0 until F-4 (needs USB).
 Then the `PinTest/` image went on for a continuity check: reflash this firmware
 afterwards.
+
+**2026-12-03, nRF link (BLE B-1, B-1b pass).** The STM heard exactly one
+burst from the nRF, then nothing (`framesIn` 1, no errors). C5 HAL 2.1.0 calls
+`HAL_UART_RxCpltCallback()` for an IDLE event *before* it writes
+`rx_state = IDLE`; `nrf_link` re-armed `ReceiveToIdle_IT` inside the callback,
+so the new reception was flushed byte by byte (`UART_RxISR_*` drops data while
+`rx_state` is not ACTIVE). Now the callback pends PendSV (prio 15) and
+`PendSV_Handler` re-arms after the USART1 ISR has returned. Any other code that
+re-arms a HAL UART reception from its RX callback has the same trap. After the
+fix: bridge OK, STATS 1/s, nRF reset hold → ABSENT ≤ 3.1 s, release → OK in
+58 ms. **Open:** some resets caused by putting the Tag-Connect on or off J201
+(NRST joint suspected) left USART1 RX dead for good (handle armed, RX FIFO full
++ ORE with RXFTIE/EIE on, the IRQ never served); clean resets never did. Details
+and the bench gotchas: BLE_FIRMWARE_GUIDE §14 (2026-12-03). Halted reads only:
+CubeProgrammer HOTPLUG without `-halt` reads zeros here.
 
 **2026-12-03, same board over USB (no lanes, nRF silent, no probe attached).**
 Crystal: **−14.9 ppm** (±0.7) against the NTP-disciplined host clock over

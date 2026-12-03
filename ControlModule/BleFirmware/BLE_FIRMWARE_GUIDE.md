@@ -635,6 +635,57 @@ SYSTEM_ARCHITECTURE §9 on 2026-11-17):
 
 ## 14. Firmware status
 
+### 2026-12-03 — first control board: link silent after one frame (fixed on the STM side)
+
+**Symptom.** After a power cycle the STM counted exactly one frame from the
+nRF (`framesIn = 1`), then nothing: bleBridge ABSENT, no STATS, no
+advertising seen in a quick scan.
+
+**What the nRF was doing** (SWD reads of the running release image with the
+WCH-Link, no halt; addresses from `build/zephyr/zephyr.elf`): the main loop
+ran (`st.lastStatsMs` advancing), advertising was on, the TX ring had moved
+0x7A0 bytes (one 14-byte STATS per second of uptime), `txInFlight` = 0,
+UARTE0 enabled, ENDTX set, PSEL.TXD = P0.18, PIN_CNF and OUT as expected
+(P0.12 disconnected, P0.14 S0D1 released). Hypotheses (a) "TX busy flag never
+clears" and (b) "loop/BT init blocks" were both wrong: **the nRF firmware was
+fine.** The flashed `build/zephyr/zephyr.hex` matched the tree (only the
+4-byte git-rev stamp differed from a rebuild).
+
+**Root cause (STM).** C5 HAL 2.1.0, `HAL_UART_IRQHandler`, non-DMA
+IDLE/RTO/char-match branch: it calls `HAL_UART_RxCpltCallback()` and only
+*then* writes `rx_state = IDLE`. `nrf_link.c` re-armed
+`HAL_UART_ReceiveToIdle_IT()` inside that callback, so the new reception was
+left with its interrupts on but `rx_state` IDLE, and `UART_RxISR_*` flushed
+every later byte without raising an error. **Fix** (`nrf_link.c`, no vendor
+edit, the pack's 2.1.0 copy has the same order): the callback only copies the
+chunk and pends PendSV (lowest priority), which re-arms once the USART1 ISR
+has returned; the 8-byte RX FIFO covers the few microseconds.
+
+**Bench results after the fix:** BLE B-1 and B-1b in the control
+BENCH_TESTS pass. bleBridge 1 with STATS every second, bleRssi 127, NODE_LIST
+BLE OK (fw 0.1.0+c0a10dc, link .2), "TimeTaker" advertises. nRF held in reset
+(CTRL-AP RESET): ABSENT 2.4–3.1 s later; released: OK again after 58 ms.
+
+**Bench gotchas found on the way** (none of them firmware bugs):
+
+- OpenOCD leaves DEMCR.VC_CORERESET set (it survives system resets). After
+  `reset`/a CTRL-AP reset the nRF then sits halted at its reset vector, and
+  with `WDT_OPT_PAUSE_HALTED_BY_DBG` the watchdog never rescues it: no HELLO,
+  no STATS, no advertising until the next power cycle. Use the recipe in
+  BENCH_TESTS T0.5. `reset run` in `support/openocd-cmsis-dap.cfg` did not
+  reset the chip at all (no reset line on the WCH-Link).
+- Only one Tag-Connect cable: J501 and J201 cannot both be on. Putting it on
+  or taking it off J201 resets the STM about half the time (the STM NRST joint
+  may be marginal; check it). **Open:** after some of those Tag-Connect resets
+  the STM's USART1 receive stayed dead for good: the handle armed
+  (`rx_state` ACTIVE, 64 of 64 left), RX FIFO full + ORE with RXFTIE/EIE on,
+  i.e. the USART1 interrupt never ran. Clean resets never showed it (power
+  cycle, CubeProgrammer `-rst`, an NRST pulse from the nRF's P0.14). Not
+  understood yet; next step is SWO on the STM (the probe's halted reads of
+  the NVIC registers were not trustworthy: identical in good and bad state).
+- CubeProgrammer HOTPLUG reads of the STM return zeros unless `-halt` is
+  given (then `-run` afterwards).
+
 ### 2026-11-18 — B1–B4 built (no hardware yet)
 
 **What exists** (`ControlModule/BleFirmware/`)

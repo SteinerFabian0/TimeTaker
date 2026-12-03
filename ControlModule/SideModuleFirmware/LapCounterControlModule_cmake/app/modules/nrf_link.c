@@ -71,6 +71,29 @@ static void nrfLinkStartRx(void)
     }
 }
 
+/*
+ * The re-arm must not happen inside HAL_UART_RxCpltCallback(). On an IDLE
+ * event (every frame burst ends with one) the C5 HAL 2.1.0 calls the callback
+ * first and only then writes rx_state = IDLE (stm32c5xx_hal_uart.c, the non-DMA
+ * branch of the IDLE/RTO/CM handling). A reception started in the callback is
+ * therefore left with its interrupts on but rx_state IDLE, and UART_RxISR_*
+ * flushes every later byte without an error: the STM heard the nRF's first
+ * burst and then nothing (bench 2026-12-03, framesIn = 1). The TC path sets
+ * the state before the callback, but both go through here.
+ *
+ * So the callback pends PendSV at the lowest priority; it tail-chains right
+ * after the USART1 ISR has finished (a few us), well inside the 8-byte RX
+ * FIFO (~170 us at 460800). nrfLinkRun() still retries a failed start.
+ */
+#define NRF_LINK_PENDSV_PRIO ((1UL << __NVIC_PRIO_BITS) - 1UL)    /* lowest */
+
+void PendSV_Handler(void)
+{
+    if (nrfLinkUart != NULL && nrfLinkUart->rx_state == HAL_UART_RX_STATE_IDLE) {
+        nrfLinkStartRx();
+    }
+}
+
 void HAL_UART_RxCpltCallback(hal_uart_handle_t *huart, uint32_t size_byte, hal_uart_rx_event_types_t rx_event)
 {
     (void)rx_event;
@@ -79,10 +102,10 @@ void HAL_UART_RxCpltCallback(hal_uart_handle_t *huart, uint32_t size_byte, hal_u
     }
     const uint8_t done = nrfLinkRxIdx;
     nrfLinkRxIdx = (uint8_t)(done ^ 1U);
-    nrfLinkStartRx();                    /* the 8-byte RX FIFO covers the gap */
     if (size_byte > 0U && !byteRingPut(&nrfLinkRxRing, nrfLinkRxChunk[done], (uint16_t)size_byte)) {
         nrfLinkStats.rxOverflow += size_byte;
     }
+    SCB->ICSR = SCB_ICSR_PENDSVSET_Msk;  /* re-arm once the HAL is done (above) */
 }
 
 void HAL_UART_ErrorCallback(hal_uart_handle_t *huart)
@@ -299,6 +322,7 @@ ctrlStatus_e nrfLinkInit(void)
     nrfLinkRxIdx     = 0U;
 
     nrfLinkUart = mx_usart1_uart_gethandle();   /* initialised by mx_system_init() */
+    NVIC_SetPriority(PendSV_IRQn, NRF_LINK_PENDSV_PRIO);   /* below USART1 (5): see PendSV_Handler */
     nrfLinkStartRx();
     if (nrfLinkRxNeedsRestart) {
         return CTRL_ERR_HAL;

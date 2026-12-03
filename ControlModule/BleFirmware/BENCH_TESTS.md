@@ -83,6 +83,38 @@ left, so it is for measurement, not for shipping.
 If `rtt setup` finds no control block: the image is not the debug one, or
 the search range is wrong (RAM is 0x20000000, 24 KB = 0x6000).
 
+**T0.5 Looking at a running nRF, and holding it in reset (WCH-Link)**
+
+`init` alone does not halt the core, so the running release image can be
+read live (symbol addresses: `arm-zephyr-eabi-nm -S build/zephyr/zephyr.elf`;
+`st` in `main.c` holds `lastStatsMs`, `txRing` in `stm_link.c` counts TX
+bytes):
+
+```bash
+CFG=boards/timetaker/tt_ble/support/openocd-cmsis-dap.cfg
+~/.local/bin/openocd -f $CFG -c init -c "poll off" -c "mdw 0xE000EDF0 1" \
+  -c "mdw <st> 9" -c "mdw <txRing> 3" -c shutdown
+```
+
+DHCSR (0xE000EDF0) bit 17 set = the core is **halted**. OpenOCD leaves
+DEMCR.VC_CORERESET set, and it survives resets: after any reset the nRF then
+stays halted at its reset vector (the watchdog is paused while halted, so
+nothing recovers it: no HELLO, no STATS, no advertising). Clear it before a
+reset, while the core can still be reached, and touch nothing during the
+hold. Holding the nRF in reset (BLE B-1b in the control BENCH_TESTS) through
+the CTRL-AP RESET register, no reset wire needed:
+
+```bash
+~/.local/bin/openocd -f $CFG -c init -c "poll off" \
+  -c "mww 0xE000EDFC 0" -c "mww 0xE000EDF0 0xA05F0000" \
+  -c "nrf52.dap apreg 1 0x0 1" -c "sleep 6000" \
+  -c "nrf52.dap apreg 1 0x0 0" -c "sleep 1000" -c shutdown
+```
+
+(`reset run` with this config does not reset the chip: the WCH-Link has no
+reset line. Writing core registers while the CTRL-AP holds reset fails and
+aborts the script before the release, which leaves the nRF in reset.)
+
 ---
 
 ## T1. Flashing (ST-LINK V3 + OpenOCD)

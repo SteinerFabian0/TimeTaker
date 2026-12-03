@@ -203,6 +203,12 @@ image with another link MAJOR: bleBridge VERSION_MISMATCH (2), node FAULT.
 *If not:* the nRF image does not send STATS every second (BLE firmware
 older than the heartbeat).
 
+*Result 2026-12-03:* B-1 and B-1b pass (after the `nrf_link` RX re-arm fix,
+CONTROL_FIRMWARE_NOTES). bleBridge 1, bleRssi 127, NODE_LIST BLE OK fw
+0.1.0+c0a10dc link .2, "TimeTaker" advertises; nRF held in reset over the
+WCH-Link CTRL-AP (BLE BENCH_TESTS T0.5): ABSENT 2.4–3.1 s after the hold, OK
+58 ms after release.
+
 **B-2 Echo test.** `CTRL_ENABLE_NRF_LINK_ECHO = 1`. nRF Connect app: connect
 to "TimeTaker", enable notifications, write bytes to the RX characteristic.
 *Expect:* the same bytes come back as notifications, also with 244-byte
