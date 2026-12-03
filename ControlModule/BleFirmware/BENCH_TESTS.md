@@ -185,7 +185,7 @@ build time). LFCLK not running → the BLE stack never starts; check
   `6E400001-B5A3-F393-E0A9-E50E24DCCA9E` (NUS). Scan response: complete
   local name "TimeTaker". No other fields.
 - Interval about 100 ms (the app shows ~100–110 ms with the random delay).
-- The LED gives a short blink every 3 s (§7.2 row 7).
+- The LED is off while advertising (§7.2, last row).
 - RSSI at 1 m: about −40 to −60 dBm. Much worse (< −75 dBm at 1 m) points
   at the antenna keep-out or a matching problem.
 
@@ -216,15 +216,15 @@ here). Phone with nRF Connect.
 
 - Step 1: BLE_IRQ goes high within ~100 ms of the connection. CH2 shows one
   burst at 460800 baud right after it: the `LINK_UP` frame (16 bytes on the
-  wire). LED: double blink every 2 s (connected, session NONE).
+  wire). LED: steady on (connected).
 - About 5 s after connecting the nRF asks for 7.5–30 ms, latency 0,
   timeout 4 s; the central may pick something else (Android often 30–45 ms).
 - Step 2: MTU 247 accepted; PHY 2M (if the phone supports it); each change
   makes another `LINK_UP` burst on CH2. DLE: the nRF starts the data length
   update itself; nothing to do in the app.
 - Step 4: BLE_IRQ low at once, a `LINK_DOWN` burst on CH2, advertising
-  resumes (the app sees "TimeTaker" again within a second), LED back to the
-  3 s blink.
+  resumes (the app sees "TimeTaker" again within a second), LED off
+  (advertising).
 - Step 5: BLE_IRQ goes low after the supervision timeout (the central's,
   up to the 4 s the nRF asked for).
 
@@ -317,17 +317,17 @@ STM drive them. Phone for connecting.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Nothing connected | short blink (~100 ms) every 3 s |
-| 2 | Connect from the phone | double blink every 2 s |
-| 3 | `send ui-state 1 0` | still double blink (UNBOUND) |
+| 1 | Nothing connected | off |
+| 2 | Connect from the phone | steady on |
+| 3 | `send ui-state 1 0` | still steady on (UNBOUND) |
 | 4 | `send ui-state 2 0` | steady on (BOUND) |
-| 5 | `send ui-state 2 1` | fast blink, 5 Hz (pair window beats BOUND) |
+| 5 | `send ui-state 2 1` | slow blink, 1 Hz (pair window beats connected) |
 | 6 | `send cue 1` | 3 quick flashes, then back to row 5's pattern |
 | 7 | `send cue 2` | one 1 s flash (with short dark gaps around it), then back |
 | 8 | `send advertise 0` | phone disconnected (kicked), LED **off** |
-| 9 | hold the button 3 s while row 8 | fast blink while held (row 2 beats row 3) |
-| 10 | `send advertise 1` | advertising again, back to the 3 s blink |
-| 11 | connect, `send ui-state 2 0`, disconnect | LED back to the 3 s blink; connect again: double blink (session reset to NONE locally on LINK_DOWN) |
+| 9 | hold the button 3 s while row 8 | slow blink while held (hold beats BLE off) |
+| 10 | `send advertise 1` | advertising again, LED off |
+| 11 | connect, `send ui-state 2 0`, disconnect | LED off; connect again: steady on |
 | 12 | `send ui-state 3 0` (invalid) | no change (ignored; the nRF counts it) |
 
 **If it fails:** LED never lights → D603 polarity / R603 (P0.20 is active
@@ -476,16 +476,16 @@ cleared (button hold 12 s, or the app over USB).
 
 **Expect**
 
-- Step 1: LED double blink (connected, UNBOUND); the app is told
+- Step 1: LED steady on (connected, UNBOUND); the app is told
   `ERR_NOT_BOUND`.
-- Step 2: fast blink while held from 2 s; on release the STM opens the
-  window (LED fast blink), accepts the browser live: 3 quick flashes, then
+- Step 2: slow blink while held from 2 s; on release the STM opens the
+  window (LED slow blink), accepts the browser live: 3 quick flashes, then
   steady on (BOUND).
 - Step 3: steady on at once, no button needed.
 - Step 4: the STM kicks it after 60 s (`KICK`); the app shows the
-  disconnect; the LED returns to the 3 s blink.
+  disconnect; the LED goes off (advertising).
 - Step 5: steady on from 10 s while held; on release one 1 s flash
-  (`BINDS_CLEARED`); a connected session drops to UNBOUND (double blink).
+  (`BINDS_CLEARED`); a connected session drops to UNBOUND (LED stays steady on).
 - Step 6: that browser is bound by the USB HELLO and connects over BLE as
   BOUND without a button press.
 

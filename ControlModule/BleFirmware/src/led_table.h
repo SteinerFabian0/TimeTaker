@@ -7,13 +7,13 @@
  * table, first matching row wins:
  *
  *   1. a cue is playing            the cue (one-shot)
- *   2. button held 2..10 s         fast blink   (preview of "pairing")
+ *   2. button held 2..10 s         slow blink   (preview of "pairing")
  *      button held 10..30 s        steady on    ("release to clear all")
- *   3. ADVERTISE{0}                off
- *   4. pairWindow = 1              fast blink 5 Hz
- *   5. connected, session BOUND    steady on
- *   6. connected, other session    double blink every 2 s
- *   7. otherwise (advertising)     short blink every 3 s
+ *   3. Bluetooth fault             fast blink 5 Hz
+ *   4. ADVERTISE{0}                off
+ *   5. pairWindow = 1              slow blink 1 Hz (searching / binding)
+ *   6. connected (any session)     steady on
+ *   7. otherwise (advertising)     off
  *
  * Pure logic: no Zephyr, no globals.
  */
@@ -28,9 +28,8 @@
 typedef enum {
     LED_PAT_OFF = 0,
     LED_PAT_STEADY,
-    LED_PAT_FAST_BLINK,           /* 5 Hz                                   */
-    LED_PAT_DOUBLE_BLINK,         /* two blinks every 2 s                   */
-    LED_PAT_ADV_BLINK,            /* one short blink every 3 s              */
+    LED_PAT_SLOW_BLINK,           /* 1 Hz: pairing window                   */
+    LED_PAT_FAST_BLINK,           /* 5 Hz: fault                            */
     LED_PAT_CUE_BIND_ACCEPTED,    /* one-shot: 3 quick flashes              */
     LED_PAT_CUE_BINDS_CLEARED,    /* one-shot: one 1 s flash                */
     LED_PAT_CUE_PRESS,            /* one-shot: one blink (short press, local) */
@@ -53,6 +52,7 @@ typedef enum {
 typedef struct {
     ledCue_e  cue;                /* cue playing (renderer fills this in) */
     ledHold_e hold;
+    bool      fault;              /* Bluetooth fault (bind_ui.h)          */
     bool      advertiseOff;       /* the STM sent ADVERTISE{0}            */
     bool      pairWindow;         /* UI_STATE.pairWindow                  */
     bool      connected;

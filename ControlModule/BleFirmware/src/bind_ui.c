@@ -29,6 +29,7 @@ static struct k_timer  uiTimer;
 /* Main side. */
 static ledRenderer_t renderer;
 static ledInputs_t   inputs;
+static bool          uiTimerStarted;
 static bool          ledOn;
 
 static void uiTimerExpiry(struct k_timer *t)
@@ -76,6 +77,7 @@ int bindUiInit(void (*wake)(void))
 
     k_timer_init(&uiTimer, uiTimerExpiry, NULL);
     k_timer_start(&uiTimer, K_MSEC(BTN_TICK_MS), K_MSEC(BTN_TICK_MS));
+    uiTimerStarted = true;
     return 0;
 }
 
@@ -125,4 +127,23 @@ void bindUiSetLink(bool connected, bool advertiseOff)
 {
     inputs.connected    = connected;
     inputs.advertiseOff = advertiseOff;
+}
+
+void bindUiSetFault(bool fault)
+{
+    inputs.fault = fault;
+}
+
+void bindUiFatalBlink(void)
+{
+    if (uiTimerStarted) {
+        k_timer_stop(&uiTimer);
+    }
+    const bool ok = gpio_is_ready_dt(&led) && gpio_pin_configure_dt(&led, GPIO_OUTPUT_INACTIVE) == 0;
+    for (bool on = true;; on = !on) {
+        if (ok) {
+            (void)gpio_pin_set_dt(&led, on ? 1 : 0);
+        }
+        k_msleep(LED_TICK_MS * 2U);            /* the fast blink of led_table.c */
+    }
 }

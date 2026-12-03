@@ -19,7 +19,7 @@
 
 static ledInputs_t base(void)
 {
-    return (ledInputs_t){ .cue = LED_CUE_NONE, .hold = LED_HOLD_NONE, .advertiseOff = false,
+    return (ledInputs_t){ .cue = LED_CUE_NONE, .hold = LED_HOLD_NONE, .fault = false, .advertiseOff = false,
                           .pairWindow = false, .connected = false, .session = BLE_UI_SESSION_NONE };
 }
 
@@ -45,43 +45,49 @@ static void selectionRows(void)
 {
     ledInputs_t in;
 
-    /* Row 7: advertising, nobody connected. */
+    /* Row 7: advertising, nobody connected: off. */
     in = base();
-    check("row 7: advertising -> short blink every 3 s", ledSelect(&in) == LED_PAT_ADV_BLINK);
+    check("row 7: advertising, no connection -> off", ledSelect(&in) == LED_PAT_OFF);
 
-    /* Row 6: connected, UNBOUND or NONE. */
-    in = base(); in.connected = true; in.session = BLE_UI_SESSION_UNBOUND;
-    check("row 6: connected unbound -> double blink", ledSelect(&in) == LED_PAT_DOUBLE_BLINK);
-    in.session = BLE_UI_SESSION_NONE;
-    check("row 6: connected, no session -> double blink", ledSelect(&in) == LED_PAT_DOUBLE_BLINK);
-
-    /* Row 5: connected, BOUND. */
+    /* Row 6: connected, any session. */
     in = base(); in.connected = true; in.session = BLE_UI_SESSION_BOUND;
-    check("row 5: connected bound -> steady", ledSelect(&in) == LED_PAT_STEADY);
+    check("row 6: connected bound -> steady", ledSelect(&in) == LED_PAT_STEADY);
+    in.session = BLE_UI_SESSION_UNBOUND;
+    check("row 6: connected unbound -> steady", ledSelect(&in) == LED_PAT_STEADY);
+    in.session = BLE_UI_SESSION_NONE;
+    check("row 6: connected, no session -> steady", ledSelect(&in) == LED_PAT_STEADY);
 
-    /* Row 5 needs the connection: a stale BOUND while advertising. */
+    /* Row 6 needs the connection: a stale BOUND while advertising. */
     in = base(); in.session = BLE_UI_SESSION_BOUND;
-    check("row 5 needs connected: bound but advertising -> row 7", ledSelect(&in) == LED_PAT_ADV_BLINK);
+    check("row 6 needs connected: bound but advertising -> off", ledSelect(&in) == LED_PAT_OFF);
+
+    /* Row 5 beats row 6. */
+    in = base(); in.connected = true; in.session = BLE_UI_SESSION_BOUND; in.pairWindow = true;
+    check("row 5 over 6: pair window beats connected", ledSelect(&in) == LED_PAT_SLOW_BLINK);
+    in = base(); in.pairWindow = true;
+    check("row 5: pair window while advertising -> slow blink", ledSelect(&in) == LED_PAT_SLOW_BLINK);
 
     /* Row 4 beats row 5. */
-    in = base(); in.connected = true; in.session = BLE_UI_SESSION_BOUND; in.pairWindow = true;
-    check("row 4 over 5: pair window beats bound", ledSelect(&in) == LED_PAT_FAST_BLINK);
-    in = base(); in.pairWindow = true;
-    check("row 4: pair window while advertising -> fast blink", ledSelect(&in) == LED_PAT_FAST_BLINK);
-
-    /* Row 3 beats row 4. */
     in = base(); in.pairWindow = true; in.advertiseOff = true;
-    check("row 3 over 4: BLE off beats pair window", ledSelect(&in) == LED_PAT_OFF);
+    check("row 4 over 5: BLE off beats pair window", ledSelect(&in) == LED_PAT_OFF);
     in = base(); in.advertiseOff = true;
-    check("row 3: BLE off -> off", ledSelect(&in) == LED_PAT_OFF);
+    check("row 4: BLE off -> off", ledSelect(&in) == LED_PAT_OFF);
+
+    /* Row 3 beats row 4 (and everything below). */
+    in = base(); in.fault = true; in.advertiseOff = true;
+    check("row 3 over 4: fault beats BLE off", ledSelect(&in) == LED_PAT_FAST_BLINK);
+    in = base(); in.fault = true; in.connected = true; in.pairWindow = true;
+    check("row 3: fault beats pair window and connected", ledSelect(&in) == LED_PAT_FAST_BLINK);
+    in = base(); in.fault = true;
+    check("row 3: fault -> fast blink", ledSelect(&in) == LED_PAT_FAST_BLINK);
 
     /* Row 2 beats row 3. */
-    in = base(); in.advertiseOff = true; in.hold = LED_HOLD_LONG;
-    check("row 2 over 3: hold 2 s beats BLE off", ledSelect(&in) == LED_PAT_FAST_BLINK);
+    in = base(); in.fault = true; in.hold = LED_HOLD_LONG;
+    check("row 2 over 3: hold 2 s beats fault", ledSelect(&in) == LED_PAT_SLOW_BLINK);
     in = base(); in.advertiseOff = true; in.hold = LED_HOLD_VERY_LONG;
-    check("row 2 over 3: hold 10 s beats BLE off", ledSelect(&in) == LED_PAT_STEADY);
+    check("row 2 over 4: hold 10 s beats BLE off", ledSelect(&in) == LED_PAT_STEADY);
     in = base(); in.connected = true; in.session = BLE_UI_SESSION_BOUND; in.hold = LED_HOLD_LONG;
-    check("row 2: hold 2 s while bound -> fast blink", ledSelect(&in) == LED_PAT_FAST_BLINK);
+    check("row 2: hold 2 s while connected -> slow blink", ledSelect(&in) == LED_PAT_SLOW_BLINK);
     in = base(); in.pairWindow = true; in.hold = LED_HOLD_VERY_LONG;
     check("row 2: hold 10 s in pair window -> steady", ledSelect(&in) == LED_PAT_STEADY);
     in = base(); in.hold = LED_HOLD_NONE; in.connected = true; in.session = BLE_UI_SESSION_BOUND;
@@ -104,23 +110,18 @@ static void timing(void)
     check("off: never on", (scan(LED_PAT_OFF, 1000, &flashes, &on), on == 0));
     check("steady: always on", (scan(LED_PAT_STEADY, 1000, &flashes, &on), on == 1000));
 
-    /* 5 Hz: period 200 ms, 50 % duty. */
+    /* Slow blink, 1 Hz: period 1 s, 50 % duty. */
+    check("slow blink: period 1 s", ledPatternTicks(LED_PAT_SLOW_BLINK) == MS(1000));
+    scan(LED_PAT_SLOW_BLINK, MS(3000), &flashes, &on);
+    check("slow blink: 3 flashes in 3 s, half on", flashes == 3 && on == MS(1500));
+    check("slow blink: starts on (no dead lead-in)", ledLevel(LED_PAT_SLOW_BLINK, 0));
+
+    /* Fast blink, 5 Hz: period 200 ms, 50 % duty. */
     check("fast blink: period 200 ms", ledPatternTicks(LED_PAT_FAST_BLINK) == MS(200));
     scan(LED_PAT_FAST_BLINK, MS(1000), &flashes, &on);
     check("fast blink: 5 flashes per second", flashes == 5 && on == MS(500));
-
-    /* Double blink every 2 s. */
-    check("double blink: period 2 s", ledPatternTicks(LED_PAT_DOUBLE_BLINK) == MS(2000));
-    scan(LED_PAT_DOUBLE_BLINK, MS(2000), &flashes, &on);
-    check("double blink: 2 flashes per period", flashes == 2);
-    scan(LED_PAT_DOUBLE_BLINK, MS(6000), &flashes, &on);
-    check("double blink: repeats (6 flashes in 6 s)", flashes == 6);
-    check("double blink: starts on (no dead lead-in)", ledLevel(LED_PAT_DOUBLE_BLINK, 0));
-
-    /* Short blink every 3 s. */
-    check("adv blink: period 3 s", ledPatternTicks(LED_PAT_ADV_BLINK) == MS(3000));
-    scan(LED_PAT_ADV_BLINK, MS(9000), &flashes, &on);
-    check("adv blink: one short flash per period", flashes == 3 && on <= 3U * MS(200));
+    check("slow and fast blink differ clearly",
+          ledPatternTicks(LED_PAT_SLOW_BLINK) >= 4U * ledPatternTicks(LED_PAT_FAST_BLINK));
 
     /* Cues are one-shots. */
     check("bind accepted: one-shot", ledPatternIsOneShot(LED_PAT_CUE_BIND_ACCEPTED));
@@ -138,7 +139,8 @@ static void timing(void)
     check("press cue: one blink", flashes == 1 && ledPatternIsOneShot(LED_PAT_CUE_PRESS));
 
     check("repeating patterns are not one-shots",
-          !ledPatternIsOneShot(LED_PAT_FAST_BLINK) && !ledPatternIsOneShot(LED_PAT_STEADY));
+          !ledPatternIsOneShot(LED_PAT_FAST_BLINK) && !ledPatternIsOneShot(LED_PAT_SLOW_BLINK) &&
+          !ledPatternIsOneShot(LED_PAT_STEADY));
     check("cue frames start off (visible over steady on)",
           !ledLevel(LED_PAT_CUE_BIND_ACCEPTED, 0) && !ledLevel(LED_PAT_CUE_BINDS_CLEARED, 0));
 }
@@ -151,7 +153,7 @@ static void renderer(void)
     in.session   = BLE_UI_SESSION_BOUND;              /* base: steady on */
 
     ledRendererInit(&r);
-    check("renderer: bound -> on", ledRendererTick(&r, &in, 0));
+    check("renderer: connected -> on", ledRendererTick(&r, &in, 0));
 
     ledRendererCue(&r, LED_CUE_BIND_ACCEPTED);
     int flashes = 0;
@@ -165,13 +167,14 @@ static void renderer(void)
     check("renderer: cue plays its 3 flashes over steady", flashes == 3);
     check("renderer: back to steady after the cue", ledRendererTick(&r, &in, 1) && r.cue == LED_CUE_NONE);
 
-    /* Pattern change restarts at phase 0: switch to double blink mid-way
+    /* Pattern change restarts at phase 0: switch to the fast blink mid-way
      * through a steady phase, the first tick of it must be "on". */
     ledRendererTick(&r, &in, 7);
-    in.session = BLE_UI_SESSION_UNBOUND;
+    in.fault = true;
     check("renderer: new pattern starts at phase 0", ledRendererTick(&r, &in, 13) && r.phase == 0);
     ledRendererTick(&r, &in, 2);
     check("renderer: phase advances by elapsed ticks", r.phase == 2 && !ledRendererTick(&r, &in, 0));
+    in.fault = false;
 
     /* A cue survives a big elapsed jump only for its length. */
     ledRendererCue(&r, LED_CUE_BINDS_CLEARED);

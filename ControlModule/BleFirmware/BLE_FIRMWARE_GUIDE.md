@@ -373,7 +373,7 @@ loop is cheap and debouncing is trivial). Debounce: 3 equal samples.
 |---|---|---|
 | < 1 s | `BUTTON{SHORT}` | one blink at release |
 | 1–2 s | nothing (dead zone against ambiguous presses) | — |
-| 2–10 s | `BUTTON{LONG}` | from 2 s: fast blink (preview of "pairing") |
+| 2–10 s | `BUTTON{LONG}` | from 2 s: slow blink (preview of "pairing") |
 | 10–30 s | `BUTTON{VERY_LONG}` | from 10 s: steady on ("release to clear all bindings") |
 | > 30 s | nothing (stuck button) | back to normal |
 
@@ -397,11 +397,17 @@ tells it (`UI_STATE`, `CUE`). First matching row wins:
 |---|---|
 | A `CUE` is playing | `BIND_ACCEPTED`: 3 quick flashes. `BINDS_CLEARED`: one 1 s flash. |
 | Button held (§7.1) | the hold feedback |
+| Bluetooth fault | fast blink, 5 Hz |
 | `ADVERTISE{0}` (BLE disabled) | off |
-| `pairWindow = 1` | fast blink, 5 Hz |
-| Connected, `session = BOUND` | steady on |
-| Connected, `session = UNBOUND` or `NONE` | double blink every 2 s |
-| Advertising, nobody connected | short blink every 3 s |
+| `pairWindow = 1` | slow blink, 1 Hz (searching / binding) |
+| Connected (any session) | steady on |
+| Advertising, nobody connected | off |
+
+**Bluetooth fault** = advertising has failed to start for 2 s in a row, or
+the BLE stack failed to initialise (then the LED fast-blinks until the
+watchdog resets the chip). Only Bluetooth faults: this is the BLE LED. STM
+link problems (silent STM, link version mismatch) are the STM's to show.
+Other init failures leave the LED off until the watchdog reset.
 
 Patterns run from one `k_timer` at 50 ms resolution. The LED code is a
 table, not logic.

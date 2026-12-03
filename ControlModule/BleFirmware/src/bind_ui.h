@@ -35,3 +35,11 @@ void bindUiCue(ledCue_e cue);
 
 /* From the link state. */
 void bindUiSetLink(bool connected, bool advertiseOff);
+
+/* Bluetooth fault (fast blink): advertising will not start. main.c decides;
+ * only Bluetooth faults, this is the BLE LED. */
+void bindUiSetFault(bool fault);
+
+/* BLE stack init failed: fast blink until the watchdog resets the chip.
+ * Does not return. */
+void bindUiFatalBlink(void);

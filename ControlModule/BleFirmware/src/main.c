@@ -43,6 +43,8 @@ BUILD_ASSERT(DT_PROP(DT_NODELABEL(reg), regulator_initial_mode) == NRF5X_REG_MOD
 #define LOOP_MAX_SLEEP_MS     250
 #define STATS_PERIOD_MS       1000U
 #define ADV_RETRY_MS          100U
+/* Advertising that keeps failing this long is a fault (LED fast blink). */
+#define ADV_FAULT_MS          2000U
 
 /* Kept in the image for SWD reads ("x/s fwVersionString"). */
 __attribute__((used)) static const char fwVersionString[] = BLE_FW_VERSION_STRING;
@@ -71,6 +73,7 @@ static struct {
     uint32_t notifyFailures;
     uint32_t lastStatsMs;
     uint32_t lastAdvTryMs;
+    uint32_t advFailSinceMs;     /* first failed start of a run, 0 = none      */
 } st;
 
 /* --- Watchdog (guide §10) ------------------------------------------------------- */
@@ -180,6 +183,15 @@ static void sendStats(void)
 static void refreshUi(void)
 {
     bindUiSetLink(st.connected, !st.advertiseWanted);
+}
+
+/* LED fault: Bluetooth faults only (it is the BLE LED). Advertising that
+ * keeps failing; a failed BLE stack init blinks from fatalInit(). STM link
+ * problems are the STM's to show. */
+static void refreshFault(void)
+{
+    bindUiSetFault(st.advFailSinceMs != 0U &&
+                   (k_uptime_get_32() - st.advFailSinceMs) >= ADV_FAULT_MS);
 }
 
 static void linkUp(void)
@@ -373,6 +385,7 @@ static void handleButton(void)
 static void serviceAdvertising(bool recycled)
 {
     if (!st.advertiseWanted || st.connected || bleLinkConnected() || bleLinkAdvertising()) {
+        st.advFailSinceMs = 0U;
         return;
     }
     const uint32_t now = k_uptime_get_32();
@@ -383,15 +396,24 @@ static void serviceAdvertising(bool recycled)
     const int err = bleLinkAdvertiseStart();
     if (err != 0) {
         LOG_WRN("advertising start failed: %d (retrying)", err);
+        if (st.advFailSinceMs == 0U) {
+            st.advFailSinceMs = (now != 0U) ? now : 1U;
+        }
+    } else {
+        st.advFailSinceMs = 0U;
     }
 }
 
 /* --- Main ------------------------------------------------------------------------- */
 
-static void fatalInit(const char *what, int err)
+static void fatalInit(const char *what, int err, bool bluetooth)
 {
-    /* No console to report to: let the watchdog reset and retry. */
+    /* No console to report to: let the watchdog reset and retry. A Bluetooth
+     * failure blinks the BLE LED fast (fault) meanwhile; others leave it off. */
     LOG_ERR("%s failed: %d", what, err);
+    if (bluetooth) {
+        bindUiFatalBlink();
+    }
     for (;;) {
         k_sleep(K_FOREVER);
     }
@@ -406,22 +428,22 @@ int main(void)
     int err = stmCtrlInit();
     wdtStart();
     if (err != 0) {
-        fatalInit("stm_ctrl", err);
+        fatalInit("stm_ctrl", err, false);
     }
 
     slotsInit(&slots, CONFIG_TT_DATA_SLOTS);
 
     err = bindUiInit(wake);
     if (err != 0) {
-        fatalInit("bind_ui", err);
+        fatalInit("bind_ui", err, false);
     }
     err = stmLinkInit(wake);
     if (err != 0) {
-        fatalInit("stm_link", err);
+        fatalInit("stm_link", err, false);
     }
     err = bleLinkInit(wake, onBleWrite);
     if (err != 0) {
-        fatalInit("ble_link", err);
+        fatalInit("ble_link", err, true);
     }
 
     LOG_INF("TimeTaker BLE bridge %s, link %u.%u, reset cause %u",
@@ -448,6 +470,7 @@ int main(void)
         sendCredits();
         handleButton();
         serviceAdvertising((bleEvents & BLE_EVT_RECYCLED) != 0U);
+        refreshFault();
 
         /* Always, connected or not: the STM takes STATS as the nRF's heartbeat
          * (silent 3 s = BLE bridge ABSENT in the host STATUS). */

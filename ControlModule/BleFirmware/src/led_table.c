@@ -17,9 +17,8 @@ typedef struct {
 } ledPatternDef_t;
 
 static const uint8_t stepsOne[]          = { 1 };
+static const uint8_t stepsSlowBlink[]    = { 10, 10 };                     /* 500 on, 500 off: 1 Hz */
 static const uint8_t stepsFastBlink[]    = { 2, 2 };                       /* 100 on, 100 off: 5 Hz */
-static const uint8_t stepsDoubleBlink[]  = { 2, 3, 2, 33 };                /* 2 s period            */
-static const uint8_t stepsAdvBlink[]     = { 2, 58 };                      /* 3 s period            */
 static const uint8_t stepsBindAccepted[] = { 3, 3, 3, 3, 3, 3, 3 };        /* off-framed 3 flashes  */
 static const uint8_t stepsBindsCleared[] = { 4, 20, 4 };                   /* off 200, on 1 s, off  */
 static const uint8_t stepsPress[]        = { 3, 4, 3 };                    /* off, on 200 ms, off   */
@@ -29,9 +28,8 @@ static const uint8_t stepsPress[]        = { 3, 4, 3 };                    /* of
 static const ledPatternDef_t patterns[LED_PAT_COUNT] = {
     [LED_PAT_OFF]               = DEF(stepsOne,          false, false),
     [LED_PAT_STEADY]            = DEF(stepsOne,          true,  false),
+    [LED_PAT_SLOW_BLINK]        = DEF(stepsSlowBlink,    true,  false),
     [LED_PAT_FAST_BLINK]        = DEF(stepsFastBlink,    true,  false),
-    [LED_PAT_DOUBLE_BLINK]      = DEF(stepsDoubleBlink,  true,  false),
-    [LED_PAT_ADV_BLINK]         = DEF(stepsAdvBlink,     true,  false),
     [LED_PAT_CUE_BIND_ACCEPTED] = DEF(stepsBindAccepted, false, true),
     [LED_PAT_CUE_BINDS_CLEARED] = DEF(stepsBindsCleared, false, true),
     [LED_PAT_CUE_PRESS]         = DEF(stepsPress,        false, true),
@@ -98,21 +96,24 @@ ledPattern_e ledSelect(const ledInputs_t *in)
         return ledCuePattern(in->cue);
     }
     if (in->hold == LED_HOLD_LONG) {
-        return LED_PAT_FAST_BLINK;
+        return LED_PAT_SLOW_BLINK;
     }
     if (in->hold == LED_HOLD_VERY_LONG) {
         return LED_PAT_STEADY;
+    }
+    if (in->fault) {
+        return LED_PAT_FAST_BLINK;
     }
     if (in->advertiseOff) {
         return LED_PAT_OFF;
     }
     if (in->pairWindow) {
-        return LED_PAT_FAST_BLINK;
+        return LED_PAT_SLOW_BLINK;
     }
     if (in->connected) {
-        return (in->session == BLE_UI_SESSION_BOUND) ? LED_PAT_STEADY : LED_PAT_DOUBLE_BLINK;
+        return LED_PAT_STEADY;
     }
-    return LED_PAT_ADV_BLINK;
+    return LED_PAT_OFF;
 }
 
 void ledRendererInit(ledRenderer_t *r)

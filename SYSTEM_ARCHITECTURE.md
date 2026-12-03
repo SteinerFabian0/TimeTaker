@@ -692,11 +692,10 @@ stateless.
 
 | BLE LED (D603) | Meaning |
 |---|---|
-| Off | BLE disabled by setting |
-| Short blink every 3 s | Advertising, nobody connected |
-| Double blink every 2 s | Connected, **not bound** (waiting for the button) |
-| Fast blink (5 Hz) | Pairing window open |
-| Steady on | Bound host connected (no dimming: the nRF52805 has no PWM) |
+| Off | No connection (advertising), or BLE disabled by setting |
+| Slow blink (1 Hz) | Pairing window open (searching / binding) |
+| Steady on | Something connected, bound or not (no dimming: the nRF52805 has no PWM) |
+| Fast blink (5 Hz) | Bluetooth fault: advertising will not start, or the BLE stack failed to start |
 | 3 quick flashes | Bind accepted |
 | One long flash | Binding list cleared |
 
