@@ -8,7 +8,8 @@
  * PA6 LANE_PWR_EN (lane rail load switch) stays ON the whole time.
  *
  * The lines to the BLE module are driven too (see BLE_PORTx below).
- * Not touched: NRST, PB12 USB_FAULT (driven by the TPD4S201), USB (PA11/PA12), SWD (PA13/PA14/PB3),
+ * USB D-/D+ (PA11/PA12) only get the weak internal pull-up (see USB_PORTA).
+ * Not touched: NRST, PB12 USB_FAULT (driven by the TPD4S201), SWD (PA13/PA14/PB3),
  * HSE (PH0/PH1), spares PB9/PC14.
  */
 #include <stdint.h>
@@ -45,6 +46,12 @@
  * (J301). */
 #define PORTA_OUT (BIT(0) | BIT(1) | BIT(2) | BIT(3) | BIT(4) | BIT(5) | \
                    BIT(7) | BIT(8) | BIT(9) | BIT(10) | BLE_PORTA)
+/* PA11 USB_DN, PA12 USB_DP: inputs with the internal pull-up (~40 k), NOT
+ * push-pull. On the first board both read low while driven high (short to
+ * GND suspected near U401 pins 13-16), and a pull-up is safe into a short.
+ * Unplugged / on a charger: about 3.3 V wherever the net is intact and not
+ * shorted. On a host, its 15 k pull-downs bring it to about 0.9 V. */
+#define USB_PORTA (BIT(11) | BIT(12))
 /* PA6 LANE_PWR_EN: load switch U403 permanently ON (LANE_3V3 on J301-1),
  * not affected by the buttons. */
 #define LANE_PWR_EN BIT(6)
@@ -103,6 +110,9 @@ int main(void)
     makeOutputs(GPIOA, PORTA_OUT);
     makeOutputs(GPIOB, PORTB_OUT);
     makeOutputs(GPIOH, PORTH_OUT);
+
+    makeInputPullUp(GPIOA, 11);   /* USB_DN */
+    makeInputPullUp(GPIOA, 12);   /* USB_DP */
 
     makeInputPullUp(GPIOC, 15);
     makeInputPullUp(GPIOC, 13);
