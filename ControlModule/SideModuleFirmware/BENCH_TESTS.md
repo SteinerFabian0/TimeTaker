@@ -226,6 +226,12 @@ writes and 20 writes in a row (credits: `nrfLinkStats.dataFramesOut`, no
 6. Plug USB with the web app: its clientId appears in BIND_LIST (it binds
    for BLE later). BIND_ALLOW{30} over USB opens the window without a button.
 *If not:* `nrfLinkStats`, the BLE session `stats.notBound`.
+*2026-12-03, first board (Fedora laptop, Chrome with the experimental web
+platform flag, USB unplugged):* steps 1–2 pass: connected over BLE, bound with
+SW501 2 s, lane power switched from the app (lane power LED follows). The BLE
+LED kept slow-blinking after the bind until the 60 s window
+(`HOST_MANAGER_BIND_WINDOW_S`) ran out, then went steady: a live bind does not
+close the window, so that is per spec. Steps 3–6 not run yet.
 
 **B-4 Pull USB mid-race, finish on BLE** (SYSTEM_ARCHITECTURE §14 step 6).
 *Expect:* identical standings after RESUME over BLE; EVT_BLE_LINK UP with
