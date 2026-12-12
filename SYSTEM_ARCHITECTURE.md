@@ -804,8 +804,9 @@ The power board joins the system like any other edge node:
 - **No SYNC wire to the power board.** The control module fires power actions
   from its own sysUs alarm, so the UART latency (~100 µs at 115200) is the
   jitter. That is plenty for power switching.
-- **Galvanic isolation is mandatory** on the power board
-  (HARDWARE_REFERENCE §5).
+- **No galvanic isolation (revised 2026-12-03).** The power boards replace the
+  old transformers and run from one 24 V PSU, so the link GND is the single
+  ground connection. See `PowerModule/POWER_MODULE_NOTES.md`.
 
 ### 12.2 Reflexes: the only "decisions" on the device
 

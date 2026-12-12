@@ -13,6 +13,7 @@ and a schematic disagree, the schematic wins. Fix this file when that happens.
 |---|---|
 | Control module schematic and PCB | `ControlModule/SideModulePCB/ControlModule.kicad_sch` (sheets: stm32c542, power, connectors, ble, ux) |
 | Lane module schematic and PCB | `LaneModule/LaneModulePCB/LaneModule.kicad_sch` (sheets: stm32c542, vcnl4040, power_connectors) |
+| Power module schematic and notes | `PowerModule/PowerModulePCB/PowerModule.kicad_sch` (sheets: stm32c542, power, lane ×2, io) + `PowerModule/POWER_MODULE_NOTES.md` |
 | Control CubeMX config | `ControlModule/SideModuleFirmware/LapCounterControlModule.ioc2` + `CONTROL_FIRMWARE_NOTES.md` |
 | Lane CubeMX config and firmware brief | `LaneModule/LaneModuleFirmware/LapCounterLaneModule.ioc2` + `LANE_FIRMWARE_GUIDE.md` |
 | System architecture (who processes what, protocols) | `SYSTEM_ARCHITECTURE.md` |
@@ -116,6 +117,7 @@ USB-C J401 (USB4105, 5.1 k Rd on CC: 5 V sink)
   ▼
 F401 PTC 0.75 A hold / 1.5 A trip
   │ VBUS_F ── J1 pin 2 (2-pin header, pin 1 GND) ── D401 TPD1E10B06 TVS
+  │          (J1 can be fed 5 V from the Power Module master board, through its Schottky: USB wins when plugged)
   ▼
 U402 LDL1117S33R LDO, 1.2 A ──► DVDD_3V3: STM32, nRF52805, J303 pin 1, PWR LED D402 (2 k, always on)
   ▼
@@ -238,7 +240,7 @@ fault N (`panel_code.h`, printable sheet `ControlModule/LED_CODES.html`).
 | MCU | U1. The symbol says STM32C531CCU6; CubeMX targets the STM32C542CCU6. 256 KB flash, 64 KB SRAM. |
 | Clock | **No crystal** (PH0/PH1 carry the sensor I²C). HSI/PSI at 144 MHz, ±1 %. SYNC cancels the drift. |
 | Supply | DVDD_3V3 straight from the chain (LANE_3V3 of the control module). C8 100 µF bulk at the input. No regulator on the board. |
-| Sensor | U2 VCNL4040M3OE on its own I²C1 (PH0 SDA / PH1 SCL, 2.2 k pull-ups), 7-bit address **0x60**, 400 kHz max. INT open drain on PA0 (10 k pull-up). Sensor VDD runs through a 22 Ω / 4.7 µF RC filter. The IR LED anode is fed **unfiltered** from 3.3 V with its own 4.7 µF (C6). IR pulses reach 200 mA. |
+| Sensor | U2 VCNL4040M3OE on its own I²C1 (PH0 SDA / PH1 SCL, 2.2 k pull-ups), 7-bit address **0x60**, 400 kHz max. INT open drain on PA0 (10 k pull-up). Sensor VDD runs through a 22 Ω / 4.7 µF RC filter. The IR LED anode is fed **unfiltered** from 3.3 V with its own 4.7 µF (C6). IR pulses reach 200 mA. **The IR LED cathode (pin 5) must go to the driver (pin 2) and nowhere else** (net IRED_K; datasheet: "pins need to be connected together externally"). The first lane boards (2026-12) tied pins 2 and 5 to GND: the emitter sat across 3.3 V and burned out, and proximity reads 0. Fixed in the schematic 2026-12-03; the layout needs re-routing (pad 1 reached GND only through pad 2). |
 | LED | D1, red 5 mm, PB8 (TIM1_CH1 PWM) via 82 Ω, about 13–15 mA at full duty, active high |
 | Debug | J1 TC2030-NL (SWDIO PA13, SWCLK PA14, SWO PB3, NRST). SW1 is the reset button. |
 | BOOT0 | PH2-BOOT0 has a 10 k pull-down (R1) and test pad TP1. Not floating. |
@@ -299,7 +301,7 @@ the protocol is in `SYSTEM_ARCHITECTURE.md`.
 
 | Hook | Hardware present | Intended |
 |---|---|---|
-| J302 pins 1–5 | EXT_PWR_EN, EXT_PWR_FAULT, USART2, GND | **Custom lane power board.** It must be **galvanically isolated**, or the laptop ground ties the transformers together. Per-lane current sense (deslot, false start, crash), per-lane switch or limit (red phase, stop-and-go, full course yellow). |
+| J302 pins 1–5 | EXT_PWR_EN, EXT_PWR_FAULT, USART2, GND | **Power Module** (`PowerModule/`, started 2026-12-03): 2 lanes per board, 3 boards on a 2×6 ribbon bus. The master board feeds 5 V into control J1 and receives the controller hub (RS-485). It replaces the old transformers (one 24 V PSU), so the earlier isolation requirement no longer applies; see `PowerModule/POWER_MODULE_NOTES.md`. Per-lane current sense (deslot, false start, crash, position), per-lane voltage and current limit (red phase, stop-and-go, full course yellow). |
 | J302 pins 6–8 | UART4, GND | Arduino with HDMI (TV output without a laptop?) |
 | J303 | SPI2 + 2 CS + 3V3 | Spare (display, SD card, …) |
 | Lane SPI pads | SPI1 on test pads | Experiments (extra lights per lane) |

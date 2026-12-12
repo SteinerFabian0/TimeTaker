@@ -5215,7 +5215,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "2k"
+		(property "Value" "560"
 			(at 108.68 109.55 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5732,7 +5732,7 @@
 				)
 			)
 		)
-		(property "Value" "PWR red"
+		(property "Value" "PWR green"
 			(at 115.316 117.094 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8091,7 +8091,7 @@
 				)
 			)
 		)
-		(property "Value" "LANE red"
+		(property "Value" "LANE green"
 			(at 160.59 174.5 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8171,7 +8171,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "2k"
+		(property "Value" "560"
 			(at 150.59 166.7 0)
 			(show_name no)
 			(do_not_autoplace no)

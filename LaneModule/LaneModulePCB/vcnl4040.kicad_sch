@@ -983,12 +983,6 @@
 		(uuid "be7928ac-60bb-4e37-9570-cad2e34fb0dc")
 	)
 	(junction
-		(at 152.4 109.22)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "0dd0ec56-f2da-4222-b999-776f5706322c")
-	)
-	(junction
 		(at 101.6 99.06)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -1011,12 +1005,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "51aba9f3-9acd-4088-8272-f13eb5d8b63a")
-	)
-	(junction
-		(at 152.4 106.68)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "618ecff5-ba50-4f09-982e-ca6584fe398f")
 	)
 	(junction
 		(at 109.22 101.6)
@@ -1061,16 +1049,6 @@
 			(type default)
 		)
 		(uuid "152e01e8-3f8f-4cbf-b15c-4d10f30a3745")
-	)
-	(wire
-		(pts
-			(xy 152.4 106.68) (xy 152.4 109.22)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "1cceb014-4c56-4da8-97d1-cc75b7da43c3")
 	)
 	(wire
 		(pts
@@ -1381,6 +1359,16 @@
 			(type default)
 		)
 		(uuid "ff9652e6-2153-4187-b86a-da7f265e7f9f")
+	)
+	(label "IRED_K"
+		(at 152.4 104.14 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "c44f4b0f-1ac2-4781-b981-e6b5e7418329")
 	)
 	(label "VDD_SENS"
 		(at 155.702 83.82 0)

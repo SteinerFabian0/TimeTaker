@@ -4110,7 +4110,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "4.7uF"
 			(at 91.44 51.816 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4132,7 +4132,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.digikey.com/en/products/detail/samsung-electro-mechanics/CL05B104KO5NNNC/3886659"
+		(property "Datasheet" "https://www.digikey.com/en/products/detail/samsung-electro-mechanics/CL05A475MP5NRNC/3887140"
 			(at 91.44 58.42 0)
 			(hide yes)
 			(show_name no)
@@ -4165,7 +4165,7 @@
 				)
 			)
 		)
-		(property "MPN" "CL05B104KO5NNNC"
+		(property "MPN" "CL05A475MP5NRNC"
 			(at 91.44 58.42 0)
 			(hide yes)
 			(show_name no)
@@ -4176,7 +4176,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1525"
+		(property "LCSC" "C23733"
 			(at 91.44 58.42 0)
 			(hide yes)
 			(show_name no)

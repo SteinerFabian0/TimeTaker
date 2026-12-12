@@ -1,0 +1,953 @@
+(kicad_sch
+	(version 20260306)
+	(generator "eeschema")
+	(generator_version "10.0")
+	(uuid "26a15c83-78ac-40ac-883b-b8b8deb3cb31")
+	(paper "A3")
+	(title_block
+		(title "Power Module: 2 lanes per board")
+		(date "2026-12-04")
+		(rev "A")
+		(company "TimeTaker")
+		(comment 1 "Design notes: PowerModule/POWER_MODULE_NOTES.md")
+		(comment 2 "and the links to the control module (J302, J1).")
+		(comment 3 "The master board adds the 5 V buck, the 3V3 LDO, the hub RS-485 receiver")
+		(comment 4 "Three identical boards, 2 lanes each, each board on its own 24 V PSU.")
+	)
+	(lib_symbols)
+	(text "POWER MODULE - 2 lanes per board, 3 boards for 6 lanes (identical PCBs, ID by DIP)\n\nPer lane: DRV8874 as a synchronous buck (PWM on IN2, 100 kHz) + 47 uH / 2x10 uF LC\n-> filtered DC on the rails. OUT2 = lane return (- rails), so IPROPI/ITRIP work:\nhardware current limit per lane set by DAC (PA4/PA5), firmware cap 3.5 A.\nTwo feeds per lane (A at start/finish, B at half lap), each a 15 mOhm shunt + INA186A2\nafter the filter: crash = voltage set but no current; position = I_B / (I_A + I_B).\n\nMASTER board (one of the three) also carries: 5 V buck (LMR36520) + 3V3 LDO (LDL1117),\n3V3 to all boards over the 2x6 bus, 5 V + UART/EN/FAULT to the control module (J302, J1),\nthe controller-hub RJ45 (RS-485 throttle frames in, 5 V out to the hub).\nThrottles come from the controller hub (separate PCB) over BUS_THR to every board.\nEach board has its own 24 V input: fuse, reverse-polarity P-FET, SMBJ24CA, 50 V caps.\n\nSheets: MCU | Power | Lane (x2, same file) | Bus, links and IO\n"
+		(exclude_from_sim no)
+		(at 231.14 40.64 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left top)
+		)
+		(uuid "92c0f59b-a925-418d-bb93-3ed90bb350af")
+	)
+	(wire
+		(pts
+			(xy 160.02 58.42) (xy 157.48 58.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "002c11ca-14f4-4c22-8ed2-17d372bcdd20")
+	)
+	(wire
+		(pts
+			(xy 205.74 114.3) (xy 208.28 114.3)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "07372e04-2c38-4d89-bec6-0cbbd0b984d3")
+	)
+	(wire
+		(pts
+			(xy 160.02 60.96) (xy 157.48 60.96)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0bf119e4-668c-4be4-947d-bcbc7feb53ba")
+	)
+	(wire
+		(pts
+			(xy 160.02 116.84) (xy 157.48 116.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3e243301-fe7e-4c73-a9e4-aaf59e48bb68")
+	)
+	(wire
+		(pts
+			(xy 205.74 58.42) (xy 208.28 58.42)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "46ca14f1-e1fa-4484-85e2-6e9bdeb9063a")
+	)
+	(wire
+		(pts
+			(xy 205.74 119.38) (xy 208.28 119.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4a59f81d-e0be-41e5-8bc0-518a0ce7a402")
+	)
+	(wire
+		(pts
+			(xy 160.02 124.46) (xy 157.48 124.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "59c9bcc6-2c51-45cf-95ab-c6d9f3a7a971")
+	)
+	(wire
+		(pts
+			(xy 205.74 53.34) (xy 208.28 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "633cc8e8-cf5a-4078-bec8-40c5fe588b89")
+	)
+	(wire
+		(pts
+			(xy 160.02 119.38) (xy 157.48 119.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "6b14f45f-d05f-4e66-98bc-d3b55cbbd46c")
+	)
+	(wire
+		(pts
+			(xy 160.02 55.88) (xy 157.48 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7f38af7b-1162-4dfb-acd6-4cf94e8c9d57")
+	)
+	(wire
+		(pts
+			(xy 160.02 63.5) (xy 157.48 63.5)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8a572742-d707-4c9e-9575-89dcb3f61a11")
+	)
+	(wire
+		(pts
+			(xy 160.02 53.34) (xy 157.48 53.34)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8affdb05-1d2f-42fd-bf4c-11cb3a53b69a")
+	)
+	(wire
+		(pts
+			(xy 205.74 55.88) (xy 208.28 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9dcef9ce-abe7-4ece-ad8e-de447b9d3e5f")
+	)
+	(wire
+		(pts
+			(xy 160.02 114.3) (xy 157.48 114.3)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a2740b56-0e73-4ed8-9544-8c067a5dbdba")
+	)
+	(wire
+		(pts
+			(xy 205.74 116.84) (xy 208.28 116.84)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d65fd666-59b5-4dd2-9f26-d86252e9e604")
+	)
+	(wire
+		(pts
+			(xy 160.02 121.92) (xy 157.48 121.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d873dd93-bac7-46c3-9e04-c92f1c3e61c4")
+	)
+	(global_label "L2_nFAULT"
+		(shape bidirectional)
+		(at 208.28 114.3 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "101916b3-6051-4068-9d3e-d0cc9dd90a08")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 208.28 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "L1_VREF"
+		(shape bidirectional)
+		(at 157.48 60.96 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "1c7fc252-8313-46ce-b0e6-7f1ee5a37a5c")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 157.48 60.96 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "L2_IN1"
+		(shape bidirectional)
+		(at 157.48 114.3 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "329218ba-4230-4ec1-baef-af32ff47aa77")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 157.48 114.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "L1_ISNS_A"
+		(shape bidirectional)
+		(at 208.28 55.88 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "44888990-56a3-4f64-b49f-069ecfc905a5")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 208.28 55.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "L1_ISNS_B"
+		(shape bidirectional)
+		(at 208.28 58.42 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "46c766c9-3b7f-4015-909a-b3359c8a57f4")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 208.28 58.42 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "INA_REF"
+		(shape bidirectional)
+		(at 157.48 124.46 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "57643832-ed3d-4cc3-9114-b4b3220971de")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 157.48 124.46 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "L1_nFAULT"
+		(shape bidirectional)
+		(at 208.28 53.34 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "6800b7b2-a533-4092-b4cc-22bc4707dd26")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 208.28 53.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "L2_ISNS_B"
+		(shape bidirectional)
+		(at 208.28 119.38 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "80b4ef6e-bff0-458c-b4a4-f0ae026ce22d")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 208.28 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "L2_VREF"
+		(shape bidirectional)
+		(at 157.48 121.92 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "9b829f2a-3065-4d96-b353-cd97d5553020")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 157.48 121.92 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "L2_nSLEEP"
+		(shape bidirectional)
+		(at 157.48 119.38 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "9e052c4c-d296-4012-954f-4c8740715a91")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 157.48 119.38 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "L2_ISNS_A"
+		(shape bidirectional)
+		(at 208.28 116.84 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "bb0abb78-299b-4558-a67e-e4ab58e7395a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 208.28 116.84 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "L1_IN2"
+		(shape bidirectional)
+		(at 157.48 55.88 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "c7a72c77-543c-4f37-a33f-82fc393cf780")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 157.48 55.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "L2_IN2"
+		(shape bidirectional)
+		(at 157.48 116.84 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "c9ba8b23-cb3d-4eb8-8216-f490cb91edd9")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 157.48 116.84 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "L1_nSLEEP"
+		(shape bidirectional)
+		(at 157.48 58.42 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "e73acbb4-d5bb-4313-9bf0-78b0fed0db53")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 157.48 58.42 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "L1_IN1"
+		(shape bidirectional)
+		(at 157.48 53.34 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "e943504b-40e6-4f87-96fc-99fbe2fc1380")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 157.48 53.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "INA_REF"
+		(shape bidirectional)
+		(at 157.48 63.5 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "f01bbcc4-6133-4f96-92f7-479a560069ee")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 157.48 63.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(sheet
+		(at 160.02 111.76)
+		(size 45.72 33.02)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "6b61d7c2-76c9-461c-9f04-b459aa854d57")
+		(property "Sheetname" "Lane 2"
+			(at 160.02 111.05 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "lane.kicad_sch"
+			(at 160.02 145.37 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "IN1" bidirectional
+			(at 160.02 114.3 180)
+			(uuid "28d3ee8f-711f-4c43-b020-5bd9bc5a11f6")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "IN2" bidirectional
+			(at 160.02 116.84 180)
+			(uuid "5213767a-e490-466e-ab4b-002d1f150d0d")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "nSLEEP" bidirectional
+			(at 160.02 119.38 180)
+			(uuid "4065cd2d-2241-4868-b6e3-70bd564f5ad8")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "VREF" bidirectional
+			(at 160.02 121.92 180)
+			(uuid "2d5e7a4e-86d3-43da-a1fa-6fa63739422d")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "INA_REF" bidirectional
+			(at 160.02 124.46 180)
+			(uuid "4e0cf915-9c8e-466d-8943-1d169914bc71")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "nFAULT" bidirectional
+			(at 205.74 114.3 0)
+			(uuid "c9eb370c-7620-4e0c-a1dc-2bed34475d24")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "ISNS_A" bidirectional
+			(at 205.74 116.84 0)
+			(uuid "23eb98e8-5112-4db5-b4a3-de92917fb3a8")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "ISNS_B" bidirectional
+			(at 205.74 119.38 0)
+			(uuid "16853d5f-0d4e-4217-b75f-53503b6e295b")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "PowerModule"
+				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31"
+					(page "5")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 40.64 152.4)
+		(size 40.64 30.48)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "89d98bcb-b500-4514-81db-8dc97f05407b")
+		(property "Sheetname" "Bus, links and IO"
+			(at 40.64 151.69 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "io.kicad_sch"
+			(at 40.64 183.47 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "PowerModule"
+				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31"
+					(page "6")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 40.64 50.8)
+		(size 40.64 30.48)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "9c8d794d-acc5-4f70-b98b-f56d2768094f")
+		(property "Sheetname" "MCU"
+			(at 40.64 50.09 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "stm32c542.kicad_sch"
+			(at 40.64 81.87 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "PowerModule"
+				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 160.02 50.8)
+		(size 45.72 33.02)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "b66f1ed3-c48a-41a5-8520-ecd426937b5a")
+		(property "Sheetname" "Lane 1"
+			(at 160.02 50.09 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "lane.kicad_sch"
+			(at 160.02 84.41 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(pin "IN1" bidirectional
+			(at 160.02 53.34 180)
+			(uuid "c789d59d-fcce-45aa-81c3-d7b1ae4ee6bb")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "IN2" bidirectional
+			(at 160.02 55.88 180)
+			(uuid "4316d7c9-b49e-48ea-81a5-5a01a4812293")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "nSLEEP" bidirectional
+			(at 160.02 58.42 180)
+			(uuid "a5bee2e8-6f94-4ccd-9e11-9b9f2cd31e90")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "VREF" bidirectional
+			(at 160.02 60.96 180)
+			(uuid "5032dc13-1177-45b5-80ab-93ccb361b911")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "INA_REF" bidirectional
+			(at 160.02 63.5 180)
+			(uuid "404ac543-bb06-42be-8b74-c8d349a36211")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(pin "nFAULT" bidirectional
+			(at 205.74 53.34 0)
+			(uuid "cb4ecd73-2cb1-47f2-ba36-9f524d858a81")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "ISNS_A" bidirectional
+			(at 205.74 55.88 0)
+			(uuid "4eb99331-1ab4-463d-99b9-657631b7ed78")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(pin "ISNS_B" bidirectional
+			(at 205.74 58.42 0)
+			(uuid "2499e6a3-e285-40f5-a2a6-6928dbf6e6be")
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify right)
+			)
+		)
+		(instances
+			(project "PowerModule"
+				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 40.64 101.6)
+		(size 40.64 30.48)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "dc2d6076-2936-4e42-a763-b9c327fcd78a")
+		(property "Sheetname" "Power"
+			(at 40.64 100.89 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "power.kicad_sch"
+			(at 40.64 132.67 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "PowerModule"
+				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)
