@@ -4,13 +4,14 @@
 // names; guarded like prefs.ts, the app works without it.
 import { signal, effect } from '@preact/signals';
 import type { PhaseSettings } from '../../src/grandPrix/phase.ts';
+import type { RaceResultRow } from '../../src/grandPrix/standings.ts';
 import { normalizeCars, laneColorVars as carVars, DEFAULT_CAR, type CarSet, type CarSetup } from '../../src/grandPrix/cars.ts';
 
 /** template → drivers → cars → groups (the overview) → round (one phase of the tree after the other). */
 export type GpStep = 'template' | 'drivers' | 'cars' | 'groups' | 'round';
 export const GP_STEPS: readonly GpStep[] = ['template', 'drivers', 'cars', 'groups', 'round'];
-/** Within a round: its settings page, then its race page. */
-export type RoundView = 'setup' | 'race';
+/** Within a round: its settings page, then per section its race page and its standings. */
+export type RoundView = 'setup' | 'race' | 'table';
 
 export interface GpDriver { readonly id: string; readonly name: string }
 
@@ -19,6 +20,7 @@ const KEY = 'tt.gp.setup';
 interface Saved {
   step?: unknown; templateId?: unknown; drivers?: unknown; draw?: unknown; finalSeats?: unknown;
   started?: unknown; cars?: unknown; round?: unknown; view?: unknown; section?: unknown; phases?: unknown; seating?: unknown; locked?: unknown; done?: unknown;
+  results?: unknown; raceAt?: unknown;
 }
 function load(): Saved {
   try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}; } catch { return {}; }
@@ -44,7 +46,7 @@ export const gpFinalSeats = signal<number | null>(typeof saved.finalSeats === 'n
 export const gpStarted = signal<boolean>(saved.started === true);
 /** The round (tree column) on screen, and its page. */
 export const gpRound = signal<number>(typeof saved.round === 'number' ? saved.round : 1);
-export const gpView = signal<RoundView>(saved.view === 'race' ? 'race' : 'setup');
+export const gpView = signal<RoundView>(saved.view === 'race' || saved.view === 'table' ? saved.view : 'setup');
 /** On the race page: which section of the round (src/tournaments/runOrder.ts), 0-based. */
 export const gpSection = signal<number>(typeof saved.section === 'number' ? saved.section : 0);
 /** Each round's settings for tonight, by column (src/grandPrix/phase.ts). */
@@ -56,6 +58,13 @@ export const gpLocked = signal<string[]>(Array.isArray(saved.locked) ? saved.loc
 /** Races that finished, as `stage:race` (race 0-based): the timeline opens what comes after them. */
 export const gpDone = signal<string[]>(Array.isArray(saved.done) ? saved.done.filter((x: unknown) => typeof x === 'string') : []);
 export const raceKey = (stage: string, race: number): string => `${stage}:${race}`;
+/** Each finished race's places and points, by `stage:race` (src/grandPrix/standings.ts). */
+export const gpResults = signal<Record<string, RaceResultRow[]>>(obj(saved.results));
+/**
+ * The race each stage is on (0-based): its race page shows it. "Next race" on
+ * the standings moves it on; missing: the stage's first race.
+ */
+export const gpRaceAt = signal<Record<string, number>>(obj(saved.raceAt));
 
 /**
  * The cars on the lanes tonight, by lane ('1' … '6'; a missing lane has the
@@ -78,6 +87,7 @@ export const laneColorVars = (): string => carVars(gpCars.value);
 export function resetEvening(): void {
   gpFinalSeats.value = null; gpDraw.value = null; gpStarted.value = false;
   gpRound.value = 1; gpView.value = 'setup'; gpSection.value = 0; gpPhases.value = {}; gpSeating.value = {}; gpLocked.value = []; gpDone.value = [];
+  gpResults.value = {}; gpRaceAt.value = {};
 }
 
 /** The card whose name field should take the focus next (a just-added driver). */
@@ -88,6 +98,7 @@ effect(() => {
     step: gpStep.value, templateId: gpTemplateId.value, drivers: gpDrivers.value.map(d => ({ name: d.name })), draw: gpDraw.value,
     finalSeats: gpFinalSeats.value, started: gpStarted.value, cars: gpCars.value, round: gpRound.value, view: gpView.value, section: gpSection.value,
     phases: gpPhases.value, seating: gpSeating.value, locked: gpLocked.value, done: gpDone.value,
+    results: gpResults.value, raceAt: gpRaceAt.value,
   };
   try { localStorage.setItem(KEY, JSON.stringify(data)); } catch { /* not kept */ }
 });

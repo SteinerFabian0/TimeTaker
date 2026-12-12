@@ -15,12 +15,13 @@ import { trackLanes } from '../lib/trackLanes.ts';
 import { templates, templatesLoaded, templateName } from '../lib/tournaments.ts';
 import {
   gpStep, gpTemplateId, gpDrivers, gpDraw, gpFocusId, addDriver, renameDriver, removeDriver, moveDriver, drawGroups,
-  gpFinalSeats, gpStarted, gpCars, carOf, setCar, applyCarSet, laneColorVars, gpRound, gpView, gpSection, gpPhases, gpSeating, gpLocked, gpDone, raceKey, resetEvening,
+  gpFinalSeats, gpStarted, gpCars, carOf, setCar, applyCarSet, laneColorVars, gpRound, gpView, gpSection, gpPhases, gpSeating, gpLocked, gpDone, gpResults, gpRaceAt, raceKey, resetEvening,
   type GpStep, type GpDriver,
 } from '../lib/grandPrix.ts';
 import { wantedLaneLights, laneLightsOk } from '../lib/laneLights.ts';
 import { beginWarmup, warmupOf } from '../lib/warmup.ts';
-import { abortStart, beginRace, raceAborted, raceOf, raceStartFailed, resetToPreRace, simulateCrossing } from '../lib/race.ts';
+import { abortStart, beginRace, crashOut, isLive, raceAborted, raceOf, raceStartFailed, resetToPreWarmup, canResetRace, simulateCrossing, undoCrash } from '../lib/race.ts';
+import { destinations, stageStandings, zones, type StandingRow } from '../../src/grandPrix/standings.ts';
 import { trackTiming } from '../lib/trackTiming.ts';
 import { fold } from '../../src/race/raceEngine.ts';
 import { resolveConfig } from '../../src/race/rules/config.ts';
@@ -35,13 +36,13 @@ import { sameCars, type CarSetup } from '../../src/grandPrix/cars.ts';
 import { Car, CarBoard, CarChips } from '../ui/carBoard.ts';
 import { carPresets, createCarPreset } from '../lib/carPresets.ts';
 import { typedName, keepName, shortCodes, NAME_MAX } from '../../src/grandPrix/names.ts';
-import { applyPhase, changedFields, choosePreset, phasesOf, setPhaseField, DEFAULT_SECTIONS, type Phase, type PhaseKind } from '../../src/grandPrix/phase.ts';
-import { defaultSeating, inactiveLanes, moveToLane, raceScheduleSeated, validSeating } from '../../src/presets/schedule.ts';
+import { applyPhase, changedFields, choosePreset, phasesOf, setPhaseField, settingGroups, settingsKey, DEFAULT_SECTIONS, type Phase, type PhaseKind } from '../../src/grandPrix/phase.ts';
+import { defaultSeating, dropOnLane, raceScheduleSeated, validSeating } from '../../src/presets/schedule.ts';
 import { presetOption } from './racePresets.ts';
 import { racesText, sizesText, problemText, plannedFor, stageName, ordinal, Tree, type Planned } from './tournaments.ts';
 import { runOrder, SECTION_CHOICES } from '../../src/tournaments/runOrder.ts';
 import { isQualifying, racesEstimateMs, warmupBefore, toRaceConfig, BUILTIN_IDS, LIMITS as PRESET_LIMITS, type RacePreset } from '../../src/presets/preset.ts';
-import { avgLapMs, changeoverMs, devTools } from '../lib/prefs.ts';
+import { avgLapMs, changeoverMs, devTools, standingsDelayS } from '../lib/prefs.ts';
 import { useSortable } from '../ui/sortable.ts';
 import { Button, Segmented, Field, Select, Stepper, formatDuration } from '../ui/ui.ts';
 
@@ -61,7 +62,7 @@ function chosenTemplate(): TournamentTemplate | null {
 function eveningPlan(x: TournamentTemplate, n: number) {
   const lanes = trackLanes.value;
   const small = x.smallFinal;
-  const adjust = (s: Stage) => applyPhase(basePreset(s), gpPhases.value[String(s.column)]);
+  const adjust = (s: Stage) => applyPhase(basePreset(s), gpPhases.value[settingsKey(s)]);
   const works = (f: number) => f >= 2 && f <= lanes
     && !plannedFor(x, n, { smallFinal: small, finalSeats: f }).plan.problems.some(p => p.level === 'error');
   const F = small && gpFinalSeats.value !== null && works(gpFinalSeats.value) ? gpFinalSeats.value : lanes;
@@ -83,17 +84,17 @@ function templatePreset(s: Stage): RacePreset {
 
 /** The preset a stage's phase races tonight, before its own changes: the host's pick, else the template's. */
 function basePreset(s: Stage): RacePreset {
-  return presetById(gpPhases.value[String(s.column)]?.presetId) ?? templatePreset(s);
+  return presetById(gpPhases.value[settingsKey(s)]?.presetId) ?? templatePreset(s);
 }
 
 /**
  * Picks the race preset of a stage's phase (every stage of a phase races the
- * same, so group A's dropdown also changes group B's). The tournament's
- * preset again clears the pick.
+ * same, so group A's dropdown also changes group B's; the small final has its
+ * own, apart from the Grand Final). The tournament's preset again clears the pick.
  */
 function pickPreset(s: Stage, id: string): void {
-  const col = String(s.column);
-  gpPhases.value = { ...gpPhases.value, [col]: choosePreset(gpPhases.value[col], templatePreset(s).id, id) };
+  const key = settingsKey(s);
+  gpPhases.value = { ...gpPhases.value, [key]: choosePreset(gpPhases.value[key], templatePreset(s).id, id) };
 }
 
 /**
@@ -140,6 +141,12 @@ function phaseOrder(pl: Planned, ph: Phase) {
   return runOrder(pl.plan, phaseSections(ph), s => pl.est.get(s.id)!.races, unit).filter(o => ph.stages.some(s => s.id === o.stage));
 }
 
+type Section = ReturnType<typeof phaseOrder>[number];
+const sectionEnd = (o: Section) => o.start + o.races - 1;
+const sectionDone = (o: Section) => gpDone.value.includes(raceKey(o.stage, sectionEnd(o)));
+/** The race a section's page shows: the stage's current race, within the section. */
+const sectionRace = (o: Section) => Math.min(sectionEnd(o), Math.max(o.start, gpRaceAt.value[o.stage] ?? o.start));
+
 /** A stage's name in the Grand Prix: the final is the Grand Final. */
 function gpStageName(pl: Planned, s: Stage): string {
   return pl.plan.groupIsFinal || s.kind === 'final' ? t('gp.grandFinal') : stageName(s);
@@ -153,7 +160,7 @@ function overviewReady(): boolean {
 }
 
 function go(s: GpStep) { gpStep.value = s; window.scrollTo({ top: 0 }); }
-function goRound(column: number, view: 'setup' | 'race', section = 0) {
+function goRound(column: number, view: 'setup' | 'race' | 'table', section = 0) {
   gpRound.value = column; gpView.value = view; gpSection.value = section; gpStep.value = 'round'; window.scrollTo({ top: 0 });
 }
 
@@ -205,11 +212,18 @@ function Timeline({ at }: { at: string }) {
       go: () => goRound(ph.column, 'setup') });
     phaseOrder(pl, ph).forEach((o, si) => {
       const st = pl.plan.stages.find(q => q.id === o.stage)!;
+      const name = gpStageName(pl, st) + (o.parts > 1 ? ` ${o.part + 1}/${o.parts}` : '');
       items.push({
         key: `race:${ph.column}:${si}`, open: open && !blocked, go: () => goRound(ph.column, 'race', si),
-        label: gpStageName(pl, st) + (o.parts > 1 ? ` ${o.part + 1}/${o.parts}` : ''), sub: racesText(o.races),
+        label: name, sub: racesText(o.races),
       });
-      if (!gpDone.value.includes(raceKey(o.stage, o.start))) blocked = true;
+      // The standings after each race of the section: open once its first race has finished.
+      items.push({
+        key: `table:${ph.column}:${si}`, open: open && !blocked && gpDone.value.includes(raceKey(o.stage, o.start)),
+        go: () => goRound(ph.column, 'table', si), label: t('gp.table.tab'), sub: name,
+      });
+      // The next section opens when every race of this one has finished.
+      if (!sectionDone(o)) blocked = true;
     });
   });
   else for (const k of x ? PHASE_KINDS_BY_FORMAT[x.format] : PHASE_KINDS_BY_FORMAT.groupsRepechageFinal)
@@ -236,7 +250,7 @@ function Timeline({ at }: { at: string }) {
     <ol ref=${list}>${items.map((it, i) => {
       const state = i < now ? 'done' : i === now ? 'now' : 'todo';
       const can = it.key !== at && it.open && !!it.go;
-      return html`<li key=${it.key} class=${'gp-tl ' + state + (it.key.startsWith('race:') ? ' race' : '')}>
+      return html`<li key=${it.key} class=${'gp-tl ' + state + (it.key.startsWith('race:') ? ' race' : it.key.startsWith('table:') ? ' table' : '')}>
         <button type="button" disabled=${!can && it.key !== at} aria-current=${it.key === at ? 'step' : undefined}
             onClick=${() => { if (can) it.go!(); }}>
           <span class="gp-tl-n tnum">${i + 1}</span>
@@ -574,49 +588,70 @@ function PhaseOrder({ pl, ph }: { pl: Planned; ph: Phase }) {
   })}</ol>`;
 }
 
-function RoundSetup({ x, pl, ph }: { x: TournamentTemplate; pl: Planned; ph: Phase }) {
-  const col = String(ph.column);
-  const cur = gpPhases.value[col];
-  const base = basePreset(ph.stages[0]);
-  const tpl = templatePreset(ph.stages[0]);
+/**
+ * The race settings of one group of a phase's stages (all of them, or the
+ * Grand Final and the small final each on their own): preset, laps or
+ * minutes, races per lane. `title` heads the block when the phase has several.
+ */
+function RaceSettings({ stages, title }: { stages: readonly Stage[]; title?: string }) {
+  const s0 = stages[0];
+  const key = settingsKey(s0);
+  const cur = gpPhases.value[key];
+  const base = basePreset(s0);
+  const tpl = templatePreset(s0);
   const eff = applyPhase(base, cur);
   const changed = changedFields(base, cur);
   const quali = isQualifying(base);
-  const set = <K extends 'laps' | 'durationMs' | 'racesPerLane' | 'sections'>(k: K, v: number | undefined) => {
-    gpPhases.value = { ...gpPhases.value, [col]: setPhaseField(cur, base, k, v as never) };
+  const set = (k: 'laps' | 'durationMs' | 'racesPerLane', v: number | undefined) => {
+    gpPhases.value = { ...gpPhases.value, [key]: setPhaseField(cur, base, k, v) };
+  };
+  const id = (f: string) => `gp-${f}-${key}`;
+  const lenText = (p: RacePreset) => p.mode === 'laps' ? t(p.laps === 1 ? 'rp.sum.lap1' : 'rp.sum.laps', { n: p.laps }) : t('rp.sum.minutes', { n: p.durationMs / 60_000 });
+  return html`<div class="gp-round-group">
+    ${title && html`<h3 class="gp-then">${title}</h3>`}
+    <${Setting} label=${t('gp.preset')} changed=${base.id !== tpl.id} def=${presetName(tpl)} arrow=${false}
+        hint=${t(quali ? 'rp.kind.qualifying.hint' : 'rp.kind.race.hint')} onReset=${() => pickPreset(s0, tpl.id)}>
+      <${PresetChoice} s=${s0} big />
+    <//>
+    ${!quali
+      ? html`<${Setting} id=${id('laps')} label=${t('rp.laps')} changed=${changed.has('laps')} def=${lenText({ ...base, mode: 'laps' })}
+            onReset=${() => set('laps', undefined)}>
+          <${Stepper} id=${id('laps')} label=${t('rp.laps')} value=${eff.laps} min=${PRESET_LIMITS.laps.min} max=${PRESET_LIMITS.laps.max}
+            onChange=${(v: number) => set('laps', v)} />
+        <//>`
+      : html`<${Setting} id=${id('min')} label=${t('rp.minutes')} changed=${changed.has('durationMs')} def=${lenText({ ...base, mode: 'time' })}
+            onReset=${() => set('durationMs', undefined)}>
+          <${Stepper} id=${id('min')} label=${t('rp.minutes')} unit="min" value=${eff.durationMs / 60_000}
+            min=${PRESET_LIMITS.minutes.min} max=${PRESET_LIMITS.minutes.max} onChange=${(v: number) => set('durationMs', v * 60_000)} />
+        <//>`}
+    <${Setting} id=${id('k')} label=${t('rp.racesPerLane')} changed=${changed.has('racesPerLane')} def=${String(base.racesPerLane)}
+        hint=${t('rp.racesPerLane.hint', { k: eff.racesPerLane })} onReset=${() => set('racesPerLane', undefined)}>
+      <${Stepper} id=${id('k')} label=${t('rp.racesPerLane')} value=${eff.racesPerLane}
+        min=${PRESET_LIMITS.racesPerLane.min} max=${PRESET_LIMITS.racesPerLane.max} onChange=${(v: number) => set('racesPerLane', v)} />
+    <//>
+  </div>`;
+}
+
+function RoundSetup({ x, pl, ph }: { x: TournamentTemplate; pl: Planned; ph: Phase }) {
+  const col = String(ph.column);
+  const setSections = (v: number | undefined) => {
+    gpPhases.value = { ...gpPhases.value, [col]: setPhaseField(gpPhases.value[col], basePreset(ph.stages[0]), 'sections', v) };
   };
   const multi = ph.stages.length > 1;
+  const groups = settingGroups(ph);
   const sections = phaseSections(ph);
   const races = ph.stages.reduce((a, s) => a + pl.est.get(s.id)!.races, 0);
   const ms = ph.stages.reduce((a, s) => a + pl.est.get(s.id)!.ms, 0);
-  const lenText = (p: RacePreset) => p.mode === 'laps' ? t(p.laps === 1 ? 'rp.sum.lap1' : 'rp.sum.laps', { n: p.laps }) : t('rp.sum.minutes', { n: p.durationMs / 60_000 });
+  const stageList = (ss: readonly Stage[]) => ss.map(s => gpStageName(pl, s)).join(' · ');
   return html`<section class="gp-step">
     <h2 class="gp-prompt">${t(`gp.phaseTitle.${ph.kind}` as Key)}</h2>
-    <p class="gp-lead">${multi ? t('gp.round.same', { stages: ph.stages.map(s => gpStageName(pl, s)).join(' · ') }) : t('gp.round.one', { stage: gpStageName(pl, ph.stages[0]) })}
+    <p class="gp-lead">${groups.length > 1 ? t('gp.round.apart', { stages: stageList(ph.stages) })
+      : multi ? t('gp.round.same', { stages: stageList(ph.stages) }) : t('gp.round.one', { stage: gpStageName(pl, ph.stages[0]) })}
       ${' '}${t('gp.round.lead')}</p>
     <div class="gp-round">
       <${TreePortal} x=${x} pl=${pl} ph=${ph} />
       <div class="gp-round-settings">
-        <${Setting} label=${t('gp.preset')} changed=${base.id !== tpl.id} def=${presetName(tpl)} arrow=${false}
-            hint=${t(quali ? 'rp.kind.qualifying.hint' : 'rp.kind.race.hint')} onReset=${() => pickPreset(ph.stages[0], tpl.id)}>
-          <${PresetChoice} s=${ph.stages[0]} big />
-        <//>
-        ${!quali
-          ? html`<${Setting} id="gp-laps" label=${t('rp.laps')} changed=${changed.has('laps')} def=${lenText({ ...base, mode: 'laps' })}
-                onReset=${() => set('laps', undefined)}>
-              <${Stepper} id="gp-laps" label=${t('rp.laps')} value=${eff.laps} min=${PRESET_LIMITS.laps.min} max=${PRESET_LIMITS.laps.max}
-                onChange=${(v: number) => set('laps', v)} />
-            <//>`
-          : html`<${Setting} id="gp-min" label=${t('rp.minutes')} changed=${changed.has('durationMs')} def=${lenText({ ...base, mode: 'time' })}
-                onReset=${() => set('durationMs', undefined)}>
-              <${Stepper} id="gp-min" label=${t('rp.minutes')} unit="min" value=${eff.durationMs / 60_000}
-                min=${PRESET_LIMITS.minutes.min} max=${PRESET_LIMITS.minutes.max} onChange=${(v: number) => set('durationMs', v * 60_000)} />
-            <//>`}
-        <${Setting} id="gp-k" label=${t('rp.racesPerLane')} changed=${changed.has('racesPerLane')} def=${String(base.racesPerLane)}
-            hint=${t('rp.racesPerLane.hint', { k: eff.racesPerLane })} onReset=${() => set('racesPerLane', undefined)}>
-          <${Stepper} id="gp-k" label=${t('rp.racesPerLane')} value=${eff.racesPerLane}
-            min=${PRESET_LIMITS.racesPerLane.min} max=${PRESET_LIMITS.racesPerLane.max} onChange=${(v: number) => set('racesPerLane', v)} />
-        <//>
+        ${groups.map(g => html`<${RaceSettings} key=${settingsKey(g[0])} stages=${g} title=${groups.length > 1 ? stageList(g) : undefined} />`)}
       </div>
       <aside class="gp-side">
         <p class="gp-side-tpl">${t(`gp.phase.${ph.kind}` as Key)}</p>
@@ -625,8 +660,8 @@ function RoundSetup({ x, pl, ph }: { x: TournamentTemplate; pl: Planned; ph: Pha
           <div class="tt-total"><dt>${t('gp.round.duration')}</dt><dd class="tnum">${formatDuration(ms)}</dd></div>
         </dl>
         ${multi && html`<${Setting} label=${t('gp.sections')} changed=${sections !== DEFAULT_SECTIONS} def=${String(DEFAULT_SECTIONS)}
-            hint=${t(sections === 1 ? 'gp.sections.one' : 'gp.sections.hint', { n: sections })} onReset=${() => set('sections', undefined)}>
-          <${Segmented} label=${t('gp.sections')} value=${String(sections)} onChange=${(v: string) => set('sections', Number(v))}
+            hint=${t(sections === 1 ? 'gp.sections.one' : 'gp.sections.hint', { n: sections })} onReset=${() => setSections(undefined)}>
+          <${Segmented} label=${t('gp.sections')} value=${String(sections)} onChange=${(v: string) => setSections(Number(v))}
             options=${SECTION_CHOICES.map(n => ({ value: String(n), label: n === 1 ? t('gp.sections.none') : String(n) }))} />
         <//>`}
         <h3 class="gp-then">${t('gp.round.order')}</h3>
@@ -735,22 +770,120 @@ function LaneClock({ car, toutUs, offsetMs, fastest }: {
   const lastEnd = car?.lapTimes.at(-1)?.endUs;
   // A lap that just ended (also the last one, at the flag) is framed while it is held.
   const fresh = offsetMs !== null && lastEnd !== undefined && nowUs - lastEnd < LAST_LAP_HOLD_MS * 1000;
-  useFrames(toutUs !== null && (car?.status !== 'finished' || fresh));
+  const out = car?.status === 'crashed';
+  useFrames(toutUs !== null && !out && (car?.status !== 'finished' || fresh));
   const c = offsetMs === null ? { kind: 'idle' as const } : lapClock(car, toutUs, nowUs);
   const held = c.kind === 'last' || c.kind === 'finished';
   const purple = (n: number) => !!fastest && !!car && fastest.lane === car.lane && fastest.n === n;
   const best = car?.bestLapMs ?? null;
   const none = '–:––.––';
   return html`<span class="rb-clock">
-    <span class=${'rb-cur ' + c.kind + (held && purple(c.n) ? ' fastest' : '') + (held && fresh ? ' fresh' : '')}>
+    ${out ? html`<span class="rb-cur out"><b>${t('gp.run.out')}</b></span>` : html`<span class=${'rb-cur ' + c.kind + (held && purple(c.n) ? ' fastest' : '') + (held && fresh ? ' fresh' : '')}>
       <${Digits} text=${c.kind === 'idle' ? formatLap(0) : c.kind === 'live' ? formatLap(c.ms) : c.ms === null ? none : formatLap(c.ms)} />
       ${held && html`<small class=${c.kind === 'finished' ? 'flag' : ''} title=${c.kind === 'finished' ? t('gp.run.flag') : t('gp.run.lap', { n: c.n })}>
         ${c.kind === 'finished' ? '' : t('gp.run.lapShort', { n: c.n })}</small>`}
-    </span>
+    </span>`}
     <span class=${'rb-best' + (best === null ? ' none' : purple(car!.bestLapN!) ? ' fastest' : '')}>
       <${Digits} text=${best === null ? none : formatLap(best)} />
     </span>
   </span>`;
+}
+
+/** Pixels the pointer must move before a press on a car becomes a drag. */
+const DRAG_THRESHOLD = 4;
+
+interface LaneDragView { from: number; to: number; dy: number; step: number }
+
+/**
+ * Dragging a car (with its name) onto another lane, before a stage's first
+ * warm-up. Pointer events (mouse, pen, touch): the car and its name follow the
+ * pointer up and down, the lane under it lights up, and a car already there
+ * slides to the dragged car's lane to show the swap; nothing changes until it
+ * is dropped. Esc cancels. Keys: ArrowUp / ArrowDown on a focused car.
+ */
+function useLaneDrag(onDrop: ((from: number, to: number) => void) | null) {
+  const board = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState<LaneDragView | null>(null);
+  // Right after a drop the rows show the new seating at once (no slide back).
+  const [settling, setSettling] = useState(false);
+  const focusLane = useRef<number | null>(null);
+  const live = useRef<{ onDrop: typeof onDrop; view: LaneDragView | null;
+    g: { from: number; startY: number; rects: DOMRect[]; started: boolean; id: number } | null }>({ onDrop, view: null, g: null });
+  live.current.onDrop = onDrop;
+  const h = useMemo(() => {
+    const end = (commit: boolean) => {
+      const L = live.current;
+      if (!L.g) return;
+      L.g = null;
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+      removeEventListener('pointercancel', cancel);
+      removeEventListener('keydown', key, true);
+      const v = L.view;
+      L.view = null;
+      setSettling(true);
+      setView(null);
+      setTimeout(() => setSettling(false), 60);
+      if (commit && v && v.to !== v.from) L.onDrop?.(v.from, v.to);
+    };
+    const move = (e: PointerEvent) => {
+      const L = live.current, g = L.g;
+      if (!g || e.pointerId !== g.id) return;
+      const raw = e.clientY - g.startY;
+      if (!g.started) {
+        if (Math.abs(raw) < DRAG_THRESHOLD) return;
+        g.started = true;
+      }
+      e.preventDefault();
+      const r = g.rects, i = g.from - 1;
+      // Up and down only, never past the first or the last lane.
+      const dy = Math.min(r.at(-1)!.top - r[i].top, Math.max(r[0].top - r[i].top, raw));
+      const y = r[i].top + r[i].height / 2 + dy;
+      let to = 0;
+      r.forEach((q, k) => { if (Math.abs(q.top + q.height / 2 - y) < Math.abs(r[to].top + r[to].height / 2 - y)) to = k; });
+      const v = { from: g.from, to: to + 1, dy, step: r.length > 1 ? r[1].top - r[0].top : r[0].height };
+      L.view = v;
+      setView(v);
+    };
+    const up = (e: PointerEvent) => { if (live.current.g?.id === e.pointerId) end(true); };
+    const cancel = () => end(false);
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape' && live.current.g) { e.preventDefault(); e.stopPropagation(); end(false); } };
+    return { end, move, up, cancel, key };
+  }, []);
+  useEffect(() => () => h.end(false), []);
+  // Keyboard moves keep the focus on the moved car.
+  useEffect(() => {
+    if (focusLane.current === null) return;
+    board.current?.querySelector<HTMLElement>(`.rb-row[data-lane="${focusLane.current}"] .rb-grab`)?.focus();
+    focusLane.current = null;
+  });
+  return {
+    board, view, settling,
+    onPointerDown(lane: number, e: PointerEvent) {
+      if (e.button !== 0 || !live.current.onDrop || live.current.g || !board.current) return;
+      const rects = [...board.current.querySelectorAll(':scope > .rb-row')].map(el => el.getBoundingClientRect());
+      live.current.g = { from: lane, startY: e.clientY, rects, started: false, id: e.pointerId };
+      addEventListener('pointermove', h.move, { passive: false });
+      addEventListener('pointerup', h.up);
+      addEventListener('pointercancel', h.cancel);
+      addEventListener('keydown', h.key, true);
+    },
+    onKeyDown(lane: number, lanes: number, e: KeyboardEvent) {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      const to = lane + (e.key === 'ArrowUp' ? -1 : 1);
+      if (to < 1 || to > lanes || !live.current.onDrop) return;
+      focusLane.current = to;
+      live.current.onDrop(lane, to);
+    },
+    /** How far a row's name and car are moved while dragging (px): the dragged one follows the pointer, a car on the target lane takes its place. */
+    offset(lane: number, occupied: boolean): number {
+      if (!view) return 0;
+      if (lane === view.from) return view.dy;
+      if (lane === view.to && occupied) return (view.from - view.to) * view.step;
+      return 0;
+    },
+  };
 }
 
 /**
@@ -761,18 +894,21 @@ function LaneClock({ car, toutUs, offsetMs, fastest }: {
  * the room at the left holds a huge "Take / seats / warm-up". The line and
  * the numbers never move: when the warm-up starts the text fades, and the
  * names, the track's edge and the cars slide to the left edge (the track
- * stretches up to the line). In the race the positions take the left. Until a stage's first warm-up the host can take a lane out
- * by clicking it (car, line and number): a red cross draws over it on hover,
- * and its car moves to the first free lane with the name.
+ * stretches up to the line). In the race the positions take the left. Until a stage's first warm-up the host drags
+ * the cars (with their names) onto other lanes: onto a free lane a car moves,
+ * onto a taken one the two swap. In the race a red cross draws over a car
+ * (with its road, line and number) on hover; a click asks to confirm its crash.
  */
-function LaneBoard({ lanes, seats, names, lamps, levels, onDisable, warm, race }: {
+function LaneBoard({ lanes, seats, names, lamps, levels, onDrop, onCrash, warm, race }: {
   lanes: number; seats: readonly { lane: number; driver: number }[]; names: readonly string[];
   /** The lanes whose light is on. */
   lamps: readonly number[];
   /** During the start sequence: each lane's light level 0..1 (index 0 = lane 1), instead of `lamps`. */
   levels: readonly number[] | null;
-  /** Null when the lanes are fixed (warm-up started, not the stage's first race, or no free lane). */
-  onDisable: ((lane: number) => void) | null;
+  /** Null when the lanes are fixed (warm-up started, or not the stage's first race). */
+  onDrop: ((from: number, to: number) => void) | null;
+  /** In the race: a click on a car asks to confirm its crash (or to take a crash back); null when none can be entered. */
+  onCrash: ((lane: number) => void) | null;
   /** During the warm-up: its laps, each lane's state and the cars' drive on screen. */
   warm: { laps: number; lane: (l: number) => LaneWarmup; drive: (l: number) => CarDrive | null; startedAt: number } | null;
   /** During the race: laps to drive (null in a time race), each car's result, lights out and the clock offset. */
@@ -782,7 +918,10 @@ function LaneBoard({ lanes, seats, names, lamps, levels, onDisable, warm, race }
   } | null;
 }) {
   const byLane = new Map(seats.map(x => [x.lane, x.driver]));
-  return html`<div class=${'rb' + (warm || race ? ' warm' : '') + (race ? ' race' : '')} style=${`--rows:${lanes}`}>
+  const drag = useLaneDrag(onDrop);
+  const v = drag.view;
+  return html`<div ref=${drag.board} class=${'rb' + (warm || race ? ' warm' : '') + (race ? ' race' : '') + (onDrop ? ' movable' : '')
+      + (v ? ' dragging' : '') + (drag.settling ? ' settling' : '')} style=${`--rows:${lanes}`}>
     ${!race && html`<p class=${'rb-call' + (warm ? ' gone' : '')} aria-hidden="true">
       <span>${t('gp.call.1')}</span><span>${t('gp.call.2')}</span><b>${t('gp.call.3')}</b></p>`}
     ${race && html`
@@ -792,15 +931,18 @@ function LaneBoard({ lanes, seats, names, lamps, levels, onDisable, warm, race }
       const l = i + 1;
       const d = byLane.get(l);
       const lit = d !== undefined;
-      return html`<div key=${l} class=${'rb-row' + (lit ? '' : ' empty') + (i === 0 ? ' first' : '') + (i === lanes - 1 ? ' last' : '')}
-          style=${`--lane: var(--lane-${l}); --ink: var(--lane-${l}-ink, #111); --fg: var(--lane-${l}-fg, var(--lane-${l})); --i: ${i}`}>
+      const out = !!race && lit && race.car(l)?.status === 'crashed';
+      const dy = drag.offset(l, lit);
+      return html`<div key=${l} data-lane=${l} class=${'rb-row' + (lit ? '' : ' empty') + (i === 0 ? ' first' : '') + (i === lanes - 1 ? ' last' : '')
+            + (out ? ' out' : '') + (v?.from === l ? ' lift' : '') + (v && v.to === l && v.to !== v.from ? ' drop' : '') + (dy && v?.from !== l ? ' swap' : '')}
+          style=${`--lane: var(--lane-${l}); --ink: var(--lane-${l}-ink, #111); --fg: var(--lane-${l}-fg, var(--lane-${l})); --i: ${i}; --dy: ${dy}px`}>
         <div class="rb-pre"></div>
         <div class="rb-name">${lit ? html`<${FitName} text=${names[d!]} />` : html`<span>${t('gp.race.empty')}</span>`}</div>
         <div class="rb-cnt">${race && lit ? (() => {
           // The lap the car is on, F1 style: 0/5 on the grid, 1/5 from its start crossing.
           const c = race.car(l);
           const n = lapOn(c, race.laps);
-          return html`<span key="race" class=${'rb-count tnum' + (c?.status === 'finished' ? ' done' : '')}
+          return html`<span key="race" class=${'rb-count tnum' + (c?.status === 'finished' ? ' done' : c?.status === 'crashed' ? ' out' : '')}
               aria-label=${race.laps === null ? t('gp.run.lapsDone', { n }) : t('gp.run.count', { n, m: race.laps })}>
             <b>${n}</b>${race.laps !== null && html`<i>/</i>${race.laps}`}</span>`;
         })() : warm && lit && (() => {
@@ -821,12 +963,18 @@ function LaneBoard({ lanes, seats, names, lamps, levels, onDisable, warm, race }
               title=${t(!lamps.includes(l) ? 'gp.race.lampOff' : warm ? 'gp.race.lampStop' : 'gp.race.lampOn')}></span>`}
         </div>
         <div class="rb-num tnum"><span>${l}</span></div>
-        ${onDisable && lit && html`<button type="button" class="rb-x" title=${t('gp.race.disableLabel', { lane: l, name: names[d!] })}
-            aria-label=${t('gp.race.disableLabel', { lane: l, name: names[d!] })} onClick=${() => onDisable(l)}>
-          <svg aria-hidden="true">
-            <line x1="0" y1="0" x2="100%" y2="100%" pathLength="1" /><line x1="100%" y1="0" x2="0" y2="100%" pathLength="1" />
-          </svg>
-        </button>`}
+        ${onDrop && lit && html`<button type="button" class="rb-grab" title=${t('gp.race.dragLabel', { lane: l, name: names[d!] })}
+            aria-label=${t('gp.race.dragLabel', { lane: l, name: names[d!] })}
+            onPointerDown=${(e: PointerEvent) => drag.onPointerDown(l, e)} onKeyDown=${(e: KeyboardEvent) => drag.onKeyDown(l, lanes, e)}></button>`}
+        ${race && lit && (onCrash || out) && (() => {
+          const label = t(out ? 'gp.crash.undoLabel' : 'gp.crash.label', { lane: l, name: names[d!] });
+          return html`<button type="button" class=${'rb-x' + (out ? ' set' : '')} title=${label} aria-label=${label}
+              disabled=${!onCrash} onClick=${() => onCrash?.(l)}>
+            <svg aria-hidden="true">
+              <line x1="0" y1="0" x2="100%" y2="100%" pathLength="1" /><line x1="100%" y1="0" x2="0" y2="100%" pathLength="1" />
+            </svg>
+          </button>`;
+        })()}
       </div>`;
     })}
   </div>`;
@@ -863,11 +1011,11 @@ function Tower({ race }: { race: NonNullable<Parameters<typeof LaneBoard>[0]['ra
             style=${`--chars: ${String(lapNow).length + (race.laps === null ? 0 : .55 * (1 + String(race.laps).length))}`}>${lapNow}${race.laps !== null && html`<i>/${race.laps}</i>`}</b>`}
     </div>
     <ol class="tw-rows">
-      ${[...race.standings].sort((a, b) => a.lane - b.lane).map(st => ({ st, i: race.standings.indexOf(st) })).map(({ st, i }) => html`<li key=${st.lane} role="row" class=${'tw-row' + (i === 0 ? ' lead' : '') + (st.status === 'finished' ? ' done' : '')}
+      ${[...race.standings].sort((a, b) => a.lane - b.lane).map(st => ({ st, i: race.standings.indexOf(st) })).map(({ st, i }) => html`<li key=${st.lane} role="row" class=${'tw-row' + (i === 0 ? ' lead' : '') + (st.status === 'finished' ? ' done' : st.status === 'crashed' ? ' out' : '')}
           style=${`--lane: var(--lane-${st.lane}); --fg: var(--lane-${st.lane}-fg, var(--lane-${st.lane})); --pos: ${i}`}>
         <span class="tw-pos tnum">${st.position}</span>
         <span class="tw-code">${race.code(st.lane)}</span>
-        <span class="tw-gap tnum">${i === 0 ? (st.status === 'grid' ? '–' : t('gp.tower.leader')) : st.status === 'grid' ? '–' : gapText(st.gap)}</span>
+        <span class="tw-gap tnum">${st.status === 'crashed' ? t('gp.run.out') : i === 0 ? (st.status === 'grid' ? '–' : t('gp.tower.leader')) : st.status === 'grid' ? '–' : gapText(st.gap)}</span>
       </li>`)}
     </ol>
   </div>`;
@@ -875,12 +1023,18 @@ function Tower({ race }: { race: NonNullable<Parameters<typeof LaneBoard>[0]['ra
 
 /**
  * Dev tools (Settings): a button per lane that acts like that car crossing
- * the line, during the warm-up and the race, and the keys 1–6 for the same.
- * Only without a time taker; with one, only real crossings count.
+ * the line, during the warm-up and the race, and the keys 1–6 for the same
+ * (`cross`; only without a time taker: with one, only real crossings count).
+ * "Pre-warm-up" takes the race back to before its warm-up, as if it never ran;
+ * "Pre-race" to just after the warm-up (cars at the line, "Start race").
+ * Both only for the race that finished last, or one not finished yet.
  */
-function DevCrossings({ lanes, linked, onReset }: { lanes: readonly number[]; linked: boolean; onReset: () => void }) {
+function DevCrossings({ lanes, cross, linked, canReset, onPreWarmup, onPreRace }: {
+  lanes: readonly number[]; cross: boolean; linked: boolean; canReset: boolean; onPreWarmup: () => void; onPreRace: () => void;
+}) {
+  const on = cross && !linked;
   useEffect(() => {
-    if (linked) return;
+    if (!on) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.closest?.('input, textarea')) return;
       const l = Number(e.key);
@@ -888,17 +1042,61 @@ function DevCrossings({ lanes, linked, onReset }: { lanes: readonly number[]; li
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [lanes.join(','), linked]);
-  return html`<div class="gp-dev" role="group" aria-label=${t('gp.dev.cross')}>
+  }, [lanes.join(','), on]);
+  const resetTitle = (key: Key) => canReset ? t(key) : t('gp.dev.notLast');
+  return html`<div class="gp-dev" role="group" aria-label=${t('gp.dev.title')}>
     <span class="gp-dev-tag">${t('gp.dev.title')}</span>
-    ${linked ? html`<span class="gp-dev-note">${t('gp.dev.linked')}</span>` : html`
+    ${cross && linked && html`<span class="gp-dev-note">${t('gp.dev.linked')}</span>`}
+    ${on && html`
       <span class="gp-dev-note">${t('gp.dev.cross')}</span>
       ${lanes.map(l => html`<button type="button" class="gp-dev-btn tnum" style=${`--lane: var(--lane-${l})`}
         title=${t('gp.dev.crossLabel', { lane: l })} aria-label=${t('gp.dev.crossLabel', { lane: l })}
         onClick=${() => simulateCrossing(l)}>${l}</button>`)}`}
-    <button type="button" class="gp-dev-btn gp-dev-reset" title=${t('gp.dev.resetLabel')} aria-label=${t('gp.dev.resetLabel')}
-      onClick=${onReset}>${t('gp.dev.reset')}</button>
+    <button type="button" class="gp-dev-btn gp-dev-reset" disabled=${!canReset}
+      title=${resetTitle('gp.dev.preWarmupLabel')} aria-label=${resetTitle('gp.dev.preWarmupLabel')}
+      onClick=${onPreWarmup}>${t('gp.dev.preWarmup')}</button>
+    <button type="button" class="gp-dev-btn gp-dev-reset" disabled=${!canReset}
+      title=${resetTitle('gp.dev.preRaceLabel')} aria-label=${resetTitle('gp.dev.preRaceLabel')}
+      onClick=${onPreRace}>${t('gp.dev.preRace')}</button>
   </div>`;
+}
+
+/**
+ * The crash pop-up (the page behind goes dark): the car once more, big, on its
+ * lane, with the driver's name and the lane number in the lane colour. Confirm
+ * puts the car out of the race; for a car already out it offers to take the
+ * crash back. Cancel has the focus, so a stray Enter changes nothing.
+ */
+function CrashDialog({ lane, name, out, onConfirm, onClose }: { lane: number; name: string; out: boolean; onConfirm: () => void; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+    d?.querySelector<HTMLElement>('.crash-cancel')?.focus();
+  }, []);
+  const car = carOf(lane);
+  return html`<dialog ref=${ref} class=${'crash-dialog' + (out ? ' undo' : '')} onClose=${onClose} aria-labelledby="crash-title"
+      style=${`--lane: var(--lane-${lane}); --ink: var(--lane-${lane}-ink, #111); --fg: var(--lane-${lane}-fg, var(--lane-${lane}))`}
+      onClick=${(e: MouseEvent) => { if (e.target === ref.current) ref.current!.close(); }}>
+    <h2 id="crash-title" class="crash-title">${t(out ? 'gp.crash.undoTitle' : 'gp.crash.title')}</h2>
+    <div class="crash-stage">
+      <div class="crash-name"><span>${name}</span></div>
+      <div class="crash-road">
+        <span class="crash-car" role="img" aria-label=${t('gp.race.carLabel', { name, lane })}><${Car} type=${car.type} label=${car.label} /></span>
+        ${!out && html`<svg class="crash-x" aria-hidden="true">
+          <line x1="0" y1="0" x2="100%" y2="100%" pathLength="1" /><line x1="100%" y1="0" x2="0" y2="100%" pathLength="1" />
+        </svg>`}
+      </div>
+      <div class="crash-line" aria-hidden="true"></div>
+      <div class="crash-num tnum"><small>${t('gp.crash.lane')}</small><span>${lane}</span></div>
+    </div>
+    <p class="crash-text">${t(out ? 'gp.crash.undoText' : 'gp.crash.text', { name, lane })}</p>
+    <div class="crash-actions">
+      <${Button} cls="crash-cancel" onClick=${() => ref.current!.close()}>${t('gp.crash.cancel')}<//>
+      <button type="button" class=${'btn ' + (out ? 'btn-primary' : 'btn-danger')}
+        onClick=${() => { onConfirm(); ref.current!.close(); }}><span>${t(out ? 'gp.crash.undo' : 'gp.crash.confirm')}</span></button>
+    </div>
+  </dialog>`;
 }
 
 /** Who is in a stage, by its seats: names for seeds, "3rd of Group A" for places. */
@@ -906,6 +1104,11 @@ function stageDrivers(pl: Planned, s: Stage, order: readonly string[]): string[]
   return s.seats.map(z => z.kind === 'seed' ? order[z.seed - 1] ?? '?'
     : t('tt.from.places', { places: ordinal(z.rank), stage: gpStageName(pl, pl.plan.stages.find(q => q.id === z.stage)!) }));
 }
+
+/** Races whose page already turned to the standings by itself (once per race, this session). */
+const autoShown = new Set<string>();
+/** Set when the race page turns to the standings: the standings open with their reveal. */
+let revealStandings = false;
 
 function RaceView({ x, pl, ph, section }: { x: TournamentTemplate; pl: Planned; ph: Phase; section: number }) {
   const lanes = trackLanes.value;
@@ -918,31 +1121,39 @@ function RaceView({ x, pl, ph, section }: { x: TournamentTemplate; pl: Planned; 
   const seating = stored && stored.length === names.length && validSeating(stored, lanes) ? stored : defaultSeating(names.length, lanes);
   const p = pl.presetOf(s);
   const races = raceScheduleSeated(seating, p.racesPerLane, p.rotation);
-  const raceIdx = sec.start;
+  const raceIdx = sectionRace(sec);
   const race = races[raceIdx];
-  // The free lane is chosen until the stage's first warm-up; after that the lanes are fixed.
-  const free = inactiveLanes(seating, lanes);
+  const done = gpDone.value.includes(raceKey(s.id, raceIdx));
+  // The lanes are chosen (cars dragged around) until the stage's first warm-up; after that they are fixed.
   const locked = gpLocked.value.includes(s.id);
-  const canChange = raceIdx === 0 && free.length > 0 && !locked;
+  const canChange = raceIdx === 0 && !locked && (seating.length < lanes || seating.length > 1);
   const used = race.seats.map(z => z.lane);
   const wu = warmupOf(s.id, raceIdx);
   // A warm-up only when the drivers sit down cold (a section's first race) or have just changed lanes.
   const warmLaps = warmupBefore(p, names.length, raceIdx, sec.start) ? p.warmupLaps : 0;
   const run = raceOf(s.id, raceIdx);
-  const st = useMemo(() => run ? fold(run.config, run.events) : null, [run]);
+  const live = isLive(run);
+  const st = useMemo(() => run ? fold(run.config, run.events, run.actions) : null, [run]);
+  const [crashLane, setCrashLane] = useState<number | null>(null);
   const starting = !!run && (!st || st.phase === 'waiting' || st.phase === 'starting');
   useFrames(starting);
   // Before the warm-up the used lanes are lit; during it a light goes (red) on as its car starts its
   // last warm-up lap; in the race the start sequence drives them (shown here as it runs), then a
   // light goes red as its car starts its last lap (lapped races; time races later).
   const lamps = run ? (st && !starting && p.mode === 'laps' ? finalLapLanes(st.cars, p.laps) : [])
-    : wu ? stopLanes(wu.state, used, warmLaps) : used;
+    : done ? [] : wu ? stopLanes(wu.state, used, warmLaps) : used;
   const levels = starting ? startLightLevels(run!.config.startLights,
     planStartLights(run!.config.startLights, run!.lights, Infinity), Date.now() - run!.t0Local) : null;
   const key = lamps.join(',');
   useEffect(() => { wantedLaneLights.value = lamps; }, [key]);
   useEffect(() => () => { wantedLaneLights.value = null; }, []);
   const startWarm = () => beginWarmup(s.id, raceIdx, used, warmupDriveMs(avgLapMs.value, warmLaps));
+  // Dev tools: back to before the warm-up (as if the race never ran), or to just after it.
+  const preWarmup = () => { resetToPreWarmup(s.id, raceIdx); autoShown.delete(raceKey(s.id, raceIdx)); };
+  const preRace = () => {
+    preWarmup();
+    beginWarmup(s.id, raceIdx, used, warmupDriveMs(avgLapMs.value, warmLaps), { laps: warmLaps, endOf: w => driveEnd(w, used) });
+  };
   // Once every car has reached the line on screen, "Warm-up running" becomes "Start race".
   const end = wu ? driveEnd(wu, used) : 0;
   const [, rerender] = useState(0);
@@ -956,8 +1167,22 @@ function RaceView({ x, pl, ph, section }: { x: TournamentTemplate; pl: Planned; 
     const entries = race.seats.map(z => ({ lane: z.lane, driver: names[z.driver] }));
     const id = `${s.id}-${raceIdx + 1}-${Date.now().toString(36)}`;
     beginRace(s.id, raceIdx, resolveConfig(toRaceConfig(p, x.rules, trackTiming.value, id, entries,
-      `${gpStageName(pl, s)} · ${t('gp.race.title', { n: raceIdx + 1, total: races.length })}`)), lanes);
+      `${gpStageName(pl, s)} · ${t('gp.race.title', { n: raceIdx + 1, total: races.length })}`)), lanes,
+      { seats: race.seats, points: p.points });
   };
+  // A while after the race has finished the page turns to the standings by itself (Settings; once per race).
+  const toTable = () => { autoShown.add(raceKey(s.id, raceIdx)); revealStandings = true; goRound(ph.column, 'table', si); };
+  const finishedAt = run?.finishedAt ?? null;
+  const delayMs = standingsDelayS.value * 1000;
+  const counting = live && finishedAt !== null && delayMs > 0 && !autoShown.has(raceKey(s.id, raceIdx))
+    && Date.now() < finishedAt + delayMs;
+  useEffect(() => {
+    if (!counting) return;
+    const id = window.setTimeout(toTable, finishedAt! + delayMs - Date.now());
+    return () => clearTimeout(id);
+  }, [counting, finishedAt, delayMs]);
+  useFrames(counting);
+  const left = counting ? Math.max(1, Math.ceil((finishedAt! + delayMs - Date.now()) / 1000)) : 0;
   const phase = st?.phase;
   const ab = raceAborted.value;
   const aborted = !run && !!ab && ab.stage === s.id && ab.race === raceIdx;
@@ -967,11 +1192,17 @@ function RaceView({ x, pl, ph, section }: { x: TournamentTemplate; pl: Planned; 
   }, [race.seats.map(z => names[z.driver] + z.lane).join('|')]);
   const link = trackLink.value;
   const len = p.mode === 'laps' ? t(p.laps === 1 ? 'rp.sum.lap1' : 'rp.sum.laps', { n: p.laps }) : t('rp.sum.minutes', { n: p.durationMs / 60_000 });
-  const disable = (lane: number) => {
-    const d = race.seats.find(z => z.lane === lane)?.driver;
-    if (d === undefined || !free.length) return;
-    gpSeating.value = { ...gpSeating.value, [s.id]: moveToLane(seating, d, free[0], lanes) };
+  const drop = (from: number, to: number) => {
+    gpSeating.value = { ...gpSeating.value, [s.id]: dropOnLane(seating, from, to, lanes) };
   };
+  // A crash can be entered from lights out until the race is finished (crash policy "car is out");
+  // a car already out can have its crash taken back.
+  const crashable = live && st?.start?.toutUs != null && run!.config.crashPolicy === 'crashIsDnf';
+  const onCrash = crashable ? (l: number) => {
+    const c = st!.cars.find(q => q.lane === l);
+    if (c && (c.status === 'crashed' || ((c.status === 'running' || c.status === 'grid') && st!.phase !== 'finished'))) setCrashLane(l);
+  } : null;
+  const crashDriver = crashLane === null ? undefined : race.seats.find(z => z.lane === crashLane)?.driver;
   return html`<section class="gp-step gp-race">
     <div class="gp-race-head">
       <div>
@@ -981,7 +1212,7 @@ function RaceView({ x, pl, ph, section }: { x: TournamentTemplate; pl: Planned; 
       <p class=${'gp-race-len' + (run ? ' gone' : '')}>${len}${warmLaps > 0 && html` · ${warmLaps === 1 ? t('gp.race.warmup1') : t('gp.race.warmup', { n: warmLaps })}`}</p>
     </div>
     <${LaneBoard} lanes=${lanes} seats=${race.seats} names=${names} lamps=${lamps} levels=${levels}
-      onDisable=${canChange && !wu ? disable : null}
+      onDrop=${canChange && !wu ? drop : null} onCrash=${onCrash}
       race=${run && st ? {
         laps: p.mode === 'laps' ? p.laps : null, toutUs: st.start?.toutUs ?? null, offsetMs: run.offsetMs,
         car: (l: number) => st.cars.find(c => c.lane === l), fastest: st.fastestLap,
@@ -993,30 +1224,172 @@ function RaceView({ x, pl, ph, section }: { x: TournamentTemplate; pl: Planned; 
         drive: (l: number) => carDrive(wu.seed, l, wu.driveMs),
       } : null} />
     <div class="gp-race-info">
-    <p class="gp-aside gp-race-note">${run ? html`${t(starting ? 'gp.run.lights' : phase === 'finished' ? 'gp.run.done' : 'gp.run.hint')}${run.local ? ` ${t(devTools.value ? 'gp.run.localDev' : 'gp.run.local')}` : ''}`
+    <p class="gp-aside gp-race-note">${run ? html`${t(starting ? 'gp.run.lights' : phase === 'finished' ? 'gp.run.done' : 'gp.run.hint')}${crashable && phase !== 'finished' ? ` ${t('gp.crash.hint')}` : ''}${run.local && phase !== 'finished' ? ` ${t(devTools.value ? 'gp.run.localDev' : 'gp.run.local')}` : ''}`
+        : done ? t('gp.run.doneEarlier')
         : raceStartFailed.value ? t('gp.run.failed')
         : aborted ? t('gp.run.stopped')
         : wu ? t(warmLaps === 1 ? 'gp.warm.hint1' : warmLaps === 0 ? 'gp.warm.hint0' : 'gp.warm.hint')
-        : html`${canChange ? t('gp.race.disableHint', { stage: gpStageName(pl, s) })
-          : free.length ? t('gp.race.locked', { stage: gpStageName(pl, s) }) : t('gp.race.allLanes')}
+        : html`${canChange ? t('gp.race.dragHint', { stage: gpStageName(pl, s) }) : t('gp.race.locked', { stage: gpStageName(pl, s) })}
           ${' '}${t('gp.warm.ready')}`}
       ${run ? '' : html`${' '}${!link ? t('gp.race.lights.none') : !laneLightsOk.value ? t('gp.race.lights.failed') : wu ? '' : t('gp.race.lights.on')}
       ${wu && warmLaps > 0 ? ` ${t('gp.warm.estimate')}` : ''}`}</p>
-    ${devTools.value && (wu || run) && html`<${DevCrossings} lanes=${used} linked=${!!link} onReset=${() => resetToPreRace(s.id, raceIdx)} />`}
+    ${devTools.value && html`<${DevCrossings} lanes=${used} cross=${!!wu || live} linked=${!!link || !!run && !run.local}
+      canReset=${canResetRace(s.id, raceIdx)} onPreWarmup=${preWarmup} onPreRace=${preRace} />`}
     </div>
-    <${Foot} back=${() => si > 0 ? goRound(ph.column, 'race', si - 1) : goRound(ph.column, 'setup')}
-      center=${run
-        ? starting
+    <${Foot} back=${() => raceIdx > sec.start || si > 0 ? goRound(ph.column, 'table', raceIdx > sec.start ? si : si - 1) : goRound(ph.column, 'setup')}
+      center=${run || done
+        ? phase === 'finished' || (!run && done)
+          // Finished: the button goes to the standings (and counts down to them).
+          ? html`<button type="button" class="gp-warm-btn done-go" onClick=${toTable}>
+              <span>${t('gp.run.finished')}</span><small>${counting ? t('gp.table.in', { n: left }) : t('gp.table.show')}</small></button>`
+          : starting
           // Pressed again during the start lights: they stop, and the button offers to restart them.
           ? html`<button type="button" class="gp-warm-btn running stoppable" title=${t('gp.run.stopLights')} onClick=${abortStart}>
               <span>${t('gp.run.starting')}</span></button>`
-          : html`<button type="button" class=${'gp-warm-btn running' + (phase === 'finished' ? ' done' : '')} disabled>
-              <span>${t(phase === 'finished' ? 'gp.run.finished' : 'gp.run.running')}</span></button>`
+          : html`<button type="button" class="gp-warm-btn running" disabled><span>${t('gp.run.running')}</span></button>`
         : driven
         ? html`<button type="button" class="gp-warm-btn" onClick=${startRace}><span>${t(aborted ? 'gp.race.restart' : 'gp.race.start')}</span></button>`
         : html`<button type="button" class=${'gp-warm-btn' + (wu ? ' running' : '')} disabled=${!!wu} onClick=${startWarm}>
           <span>${t(wu ? 'gp.warm.running' : 'gp.warm.start')}</span></button>`}
-      next=${() => {}} nextDisabled />
+      next=${toTable} nextDisabled=${!done} />
+    ${crashLane !== null && crashDriver !== undefined && html`<${CrashDialog} key=${crashLane} lane=${crashLane} name=${names[crashDriver]}
+      out=${st?.cars.find(q => q.lane === crashLane)?.status === 'crashed'}
+      onConfirm=${() => (st?.cars.find(q => q.lane === crashLane)?.status === 'crashed' ? undoCrash : crashOut)(crashLane)}
+      onClose=${() => setCrashLane(null)} />`}
+  </section>`;
+}
+
+// --- a phase: the standings after a race ---------------------------------------------------
+
+/** Where a zone of places goes, in words. */
+function zoneName(kind: string): string {
+  return kind === 'final' ? t('gp.grandFinal') : kind === 'smallFinal' ? t('gp.table.zone.smallFinal')
+    : kind === 'repechage' ? t('gp.phase.second') : kind === 'out' ? t('gp.table.zone.out') : t('gp.phase.groups');
+}
+
+/** A best lap, short: "19.84" (minutes only when there are some). */
+const shortLap = (ms: number) => ms < 60_000 ? (ms / 1000).toFixed(2) : formatLap(ms);
+
+/**
+ * The standings of the stage after its latest finished race (of this section),
+ * made to be read from across the room: per row the place, its move since the
+ * race before, the name, the points the last race gave and the total. Lines
+ * between the rows mark where the places lead (Grand Final, second chance,
+ * out). When the page opens the rows stand as before the race and then slide
+ * to their new places, and the totals count the new points in.
+ */
+function StandingsBoard({ rows, names, zs, isFinal, reveal }: {
+  rows: readonly StandingRow[]; names: readonly string[]; zs: ReturnType<typeof zones>; isFinal: boolean;
+  /** Opened from the race: the rows fly in one by one after the wipe, then move. */
+  reveal: boolean;
+}) {
+  const [moved, setMoved] = useState(false);
+  useEffect(() => {
+    const id = setTimeout(() => setMoved(true), reveal ? REVEAL_ROWS_MS + rows.length * 70 + 650 : 700);
+    return () => clearTimeout(id);
+  }, []);
+  const bounds = zs.slice(0, -1).map(z => z.to);            // a line after these many places
+  const sepsAbove = (slot: number) => bounds.filter(b => b <= slot).length;
+  const zoneOf = (slot: number) => zs.find(z => slot + 1 >= z.from && slot + 1 <= z.to)?.kind ?? '';
+  return html`<div class=${'sb' + (reveal ? ' reveal' : '')} style=${`--n: ${rows.length}; --seps: ${bounds.length}; --rows-at: ${REVEAL_ROWS_MS}ms`}
+      role="table" aria-label=${t('gp.table.title')}>
+    <div class="sb-colhead" role="row" aria-hidden="true">
+      <span class="sb-c-pos">${t('gp.table.col.pos')}</span><span></span><span class="sb-c-name">${t('gp.table.col.driver')}</span>
+      <span class="sb-c-gain">${t('gp.table.col.gained')}</span><span class="sb-c-pts">${t('gp.table.col.points')}</span>
+    </div>
+    <div class="sb-rows">
+      ${bounds.map((b, k) => html`<div key=${'sep' + k} class=${'sb-sep z-' + zs[k].kind} style=${`--b: ${b}; --k: ${k}`} aria-hidden="true">
+        <span class="sb-sep-tags"><span class=${'sb-tag up z-' + zs[k].kind}>▲ ${zoneName(zs[k].kind)}</span>
+          <span class=${'sb-tag down z-' + zs[k + 1].kind}>▼ ${zoneName(zs[k + 1].kind)}</span></span>
+      </div>`)}
+      ${[...rows].sort((a, b) => a.driver - b.driver).map(r => {
+        const slot = moved ? r.slot : r.prevSlot;
+        const shownRank = moved || r.prevRank === null ? r.rank : r.prevRank;
+        const delta = r.prevRank === null ? 0 : r.prevRank - r.rank;
+        const pts = moved ? r.points : r.points - (r.gained ?? 0);
+        const podium = isFinal && r.rank <= 3 ? ' p' + r.rank : '';
+        const label = t('gp.table.rowLabel', { rank: r.rank, name: names[r.driver], points: r.points, gained: r.gained ?? 0 });
+        return html`<div key=${r.driver} role="row" aria-label=${label}
+            class=${'sb-row z-' + zoneOf(r.slot) + (r.rank === 1 ? ' lead' : '') + podium + (moved ? ' moved' : '')}
+            style=${`--slot: ${slot}; --above: ${sepsAbove(slot)}; --i: ${r.prevSlot}`}>
+          <span class="sb-pos tnum">${shownRank}</span>
+          <span class=${'sb-move tnum' + (delta > 0 ? ' up' : delta < 0 ? ' down' : '')}
+              title=${delta ? t(delta > 0 ? 'gp.table.up' : 'gp.table.down', { n: Math.abs(delta) }) : ''}>
+            ${r.prevRank === null || !moved ? '' : delta > 0 ? html`▲<b>${delta}</b>` : delta < 0 ? html`▼<b>${-delta}</b>` : '–'}</span>
+          <span class="sb-name"><${FitName} text=${names[r.driver]} />
+            <small>${t(r.wins === 1 ? 'gp.table.win1' : 'gp.table.wins', { n: r.wins })}${r.bestLapMs !== null ? ` · ${t('gp.table.best', { t: shortLap(r.bestLapMs) })}` : ''}</small></span>
+          <span class="sb-gain tnum">${r.gained === null ? '' : html`<b>+${r.gained}</b><small>${r.lastPlace !== null ? ordinal(r.lastPlace) : ''}</small>`}</span>
+          <span class="sb-pts tnum"><b>${pts}</b><small>${t('gp.table.pts')}</small></span>
+        </div>`;
+      })}
+    </div>
+  </div>`;
+}
+
+/** The reveal: the wipe covers the page, holds, and leaves it (ms); the rows start flying in as it leaves. */
+const REVEAL_MS = 1500;
+const REVEAL_ROWS_MS = 850;
+
+/**
+ * Opening the standings from the race: an orange panel with chequered edges
+ * sweeps in from the left over the page, holds with "Standings" huge on it,
+ * and sweeps out to the right, uncovering the page; the rows then fly in one
+ * by one before they move to their new places.
+ */
+function RevealWipe({ kicker }: { kicker: string }) {
+  const [on, setOn] = useState(true);
+  useEffect(() => { const id = setTimeout(() => setOn(false), REVEAL_MS + 100); return () => clearTimeout(id); }, []);
+  return on && html`<div class="sb-wipe-clip" aria-hidden="true" style=${`--wipe: ${REVEAL_MS}ms`}>
+    <div class="sb-wipe"><div class="sb-wipe-text"><small>${kicker}</small><b>${t('gp.table.title')}</b></div></div>
+  </div>`;
+}
+
+function StandingsView({ x, pl, ph, section }: { x: TournamentTemplate; pl: Planned; ph: Phase; section: number }) {
+  const [reveal] = useState(() => { const r = revealStandings; revealStandings = false; return r; });
+  const order = phaseOrder(pl, ph);
+  const si = Math.min(Math.max(0, section), order.length - 1);
+  const sec = order[si];
+  const s = pl.plan.stages.find(q => q.id === sec.stage)!;
+  const names = stageDrivers(pl, s, seedOrder(x));
+  const total = pl.est.get(s.id)!.races;
+  // The stage's finished races up to the end of this section, in order.
+  const counted: number[] = [];
+  for (let i = 0; i <= sectionEnd(sec); i++) if (gpResults.value[raceKey(s.id, i)]) counted.push(i);
+  const rows = stageStandings(names.length, counted.map(i => gpResults.value[raceKey(s.id, i)]), x.tieBreak);
+  const zs = zones(destinations(pl.plan.stages, s.id, names.length));
+  const isFinal = s.kind === 'final' || pl.plan.groupIsFinal;
+  const after = counted.at(-1);
+
+  // "Next race": the stage's next race in this section, else the next section's.
+  const cur = sectionRace(sec);
+  const curDone = gpDone.value.includes(raceKey(s.id, cur));
+  const nextSec = order[si + 1];
+  const next = !curDone ? () => goRound(ph.column, 'race', si)
+    : cur < sectionEnd(sec) ? () => { gpRaceAt.value = { ...gpRaceAt.value, [s.id]: cur + 1 }; goRound(ph.column, 'race', si); }
+    : nextSec ? () => {
+        gpRaceAt.value = { ...gpRaceAt.value, [nextSec.stage]: Math.max(nextSec.start, gpRaceAt.value[nextSec.stage] ?? 0) };
+        goRound(ph.column, 'race', si + 1);
+      }
+    : null;
+  const nextName = nextSec && curDone && cur >= sectionEnd(sec)
+    ? gpStageName(pl, pl.plan.stages.find(q => q.id === nextSec.stage)!) + (nextSec.parts > 1 ? ` ${nextSec.part + 1}/${nextSec.parts}` : '') : null;
+
+  const kicker = gpStageName(pl, s) + (sec.parts > 1 ? ` · ${t('gp.race.section', { n: sec.part + 1, m: sec.parts })}` : '');
+  return html`<section class=${'gp-step gp-race gp-table' + (reveal ? ' reveal' : '')}>
+    ${reveal && html`<${RevealWipe} kicker=${kicker} />`}
+    <div class="gp-race-head">
+      <div>
+        <p class="gp-race-kicker">${gpStageName(pl, s)}${sec.parts > 1 && html` · ${t('gp.race.section', { n: sec.part + 1, m: sec.parts })}`}</p>
+        <h2 class="gp-prompt">${t('gp.table.title')}</h2>
+      </div>
+      ${after !== undefined && html`<p class="gp-table-after">${t('gp.table.after', { n: after + 1, total })}</p>`}
+    </div>
+    ${counted.length ? html`<${StandingsBoard} key=${counted.join(',')} rows=${rows} names=${names} zs=${zs} isFinal=${isFinal} reveal=${reveal} />`
+      : html`<p class="gp-lead">${t('gp.table.none')}</p>`}
+    <${Foot} back=${() => goRound(ph.column, 'race', si)}
+      center=${html`<button type="button" class="gp-warm-btn" disabled=${!next} onClick=${() => next?.()}>
+        <span>${next ? t('gp.table.next') : t('gp.table.phaseDone', { phase: t(`gp.phase.${ph.kind}` as Key) })}</span>
+        ${nextName && html`<small>${nextName}</small>`}</button>`} />
   </section>`;
 }
 
@@ -1038,13 +1411,16 @@ export function GrandPrixPage() {
     const { pl } = eveningPlan(x!, named(gpDrivers.value).length);
     const phases = phasesOf(pl.plan);
     const ph = phases.find(p => p.column === gpRound.value) ?? phases[0];
-    const race = gpView.value === 'race';
     const secs = phaseOrder(pl, ph);
-    // Not past the first section whose race has not finished (the timeline is closed beyond it).
-    const firstOpen = secs.findIndex(o => !gpDone.value.includes(raceKey(o.stage, o.start)));
+    // Not past the first section with a race to go (the timeline is closed beyond it).
+    const firstOpen = secs.findIndex(o => !sectionDone(o));
     const si = Math.min(gpSection.value, Math.max(0, secs.length - 1), firstOpen < 0 ? Infinity : firstOpen);
-    at = race ? `race:${ph.column}:${si}` : `setup:${ph.column}`;
-    body = race ? html`<${RaceView} x=${x!} pl=${pl} ph=${ph} section=${si} />` : html`<${RoundSetup} x=${x!} pl=${pl} ph=${ph} />`;
+    // The standings open once the section's first race has finished.
+    const view = gpView.value === 'table' && !gpDone.value.includes(raceKey(secs[si].stage, secs[si].start)) ? 'race' : gpView.value;
+    at = view === 'setup' ? `setup:${ph.column}` : `${view}:${ph.column}:${si}`;
+    body = view === 'race' ? html`<${RaceView} key=${`r${ph.column}:${si}`} x=${x!} pl=${pl} ph=${ph} section=${si} />`
+      : view === 'table' ? html`<${StandingsView} key=${`t${ph.column}:${si}`} x=${x!} pl=${pl} ph=${ph} section=${si} />`
+      : html`<${RoundSetup} x=${x!} pl=${pl} ph=${ph} />`;
   }
   // Each car's colour is its lane's colour in this Grand Prix.
   return html`<div class="gp" style=${laneColorVars()}>

@@ -25,12 +25,23 @@ export interface Warmup {
 
 export const gpWarmup = signal<Warmup | null>(null);
 
-/** Starts the warm-up of a race: the stage's lanes are fixed from now on, the lanes start detecting. */
-export function beginWarmup(stage: string, race: number, lanes: readonly number[], driveMs: number): void {
-  gpWarmup.value = {
+/**
+ * Starts the warm-up of a race: the stage's lanes are fixed from now on, the
+ * lanes start detecting. `over` (dev tools, "Pre-race"): as if it ran already,
+ * the drive on screen over (`endOf` says when it ends) and every car through
+ * its `laps` warm-up laps.
+ */
+export function beginWarmup(stage: string, race: number, lanes: readonly number[], driveMs: number,
+  over?: { laps: number; endOf: (w: Warmup) => number }): void {
+  let w: Warmup = {
     stage, race, lanes: [...lanes], state: startWarmup(),
     startedAt: Date.now(), seed: Math.floor(Math.random() * 2 ** 31), driveMs,
   };
+  if (over) w = {
+    ...w, startedAt: 2 * w.startedAt - over.endOf(w),
+    state: { counts: Object.fromEntries(lanes.map(l => [l, over.laps])), lastUs: {} },
+  };
+  gpWarmup.value = w;
   if (!gpLocked.value.includes(stage)) gpLocked.value = [...gpLocked.value, stage];
   void trackLink.value?.api.laneSampling(laneMask(lanes), SamplingMode.ON).catch(() => {});
 }

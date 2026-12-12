@@ -7,22 +7,28 @@
  * lanes swap until every driver has driven every used lane k times (k =
  * the preset's races per lane), so a group always has k × drivers races,
  * however many lanes the track has. Which lanes are used is chosen per group
- * in the Grand Prix (default: the first lanes, so the last ones stay empty;
- * decided 2026-11-23): the host moves a car onto an empty lane, and that
- * driver starts there while his old lane stays empty.
+ * in the Grand Prix (default: the middle lanes, so the outer ones stay empty,
+ * e.g. 4 cars on 6 lanes race on 2–5; decided 2026-12-12, before it was the
+ * first lanes): the host drags a car onto an empty lane, and that driver
+ * starts there while the old lane stays empty.
  *
  * Lanes are numbered 1 … L, lane 1 at the start of the chain.
  */
 
 import type { Rotation } from './preset.ts';
 
-/** The lanes a group of `drivers` uses by default: the first ones (lane 1 …), the last stay empty. */
+/**
+ * The lanes a group of `drivers` uses by default: the middle ones, so the
+ * outer lanes stay empty (4 on 6: lanes 2–5). An odd number of empty lanes
+ * leaves the extra one at the far end (5 on 6: lanes 1–5, lane 6 empty).
+ */
 export function defaultActiveLanes(drivers: number, lanes: number): number[] {
   if (!Number.isInteger(drivers) || drivers < 1 || drivers > lanes) return [];
-  return Array.from({ length: drivers }, (_, i) => i + 1);
+  const first = Math.floor((lanes - drivers) / 2) + 1;
+  return Array.from({ length: drivers }, (_, i) => first + i);
 }
 
-/** Where each driver of a group starts (index = driver): lane 1, 2 … by default. */
+/** Where each driver of a group starts (index = driver): the default lanes, in order. */
 export function defaultSeating(drivers: number, lanes: number): number[] {
   return defaultActiveLanes(drivers, lanes);
 }
@@ -34,6 +40,18 @@ export function defaultSeating(drivers: number, lanes: number): number[] {
 export function moveToLane(seating: readonly number[], d: number, to: number, lanes: number): number[] {
   if (!Number.isInteger(to) || to < 1 || to > lanes || seating.includes(to) || d < 0 || d >= seating.length) return [...seating];
   return seating.map((l, i) => i === d ? to : l);
+}
+
+/**
+ * The car on lane `from` is dragged onto lane `to` (the race page): onto an
+ * empty lane it moves (its old lane becomes empty); onto a taken lane the two
+ * drivers swap lanes. Unchanged if `from` has no car or `to` is not a lane.
+ */
+export function dropOnLane(seating: readonly number[], from: number, to: number, lanes: number): number[] {
+  const d = seating.indexOf(from);
+  if (d < 0 || from === to || !Number.isInteger(to) || to < 1 || to > lanes) return [...seating];
+  const other = seating.indexOf(to);
+  return seating.map((l, i) => i === d ? to : i === other ? from : l);
 }
 
 /** A seating is usable: one distinct lane 1 … L per driver. */

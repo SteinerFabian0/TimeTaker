@@ -1126,6 +1126,8 @@ h1, h2, .display {
   .gp-portal-wrap { grid-column: 1 / -1; justify-self: center; }
 }
 .gp-round-settings { display: flex; flex-direction: column; gap: 22px; }
+.gp-round-group { display: flex; flex-direction: column; gap: 22px; }
+.gp-round-group + .gp-round-group { padding-top: 22px; border-top: 1px solid var(--line); }
 .gp-round-settings .gp-then { display: flex; align-items: baseline; gap: 12px; }
 .gp-setting { padding-left: 16px; border-left: 4px solid transparent; transition: border-color .15s; }
 .gp-setting .field + .field { margin-top: 0; }
@@ -1157,6 +1159,10 @@ h1, h2, .display {
 .gp-dev-btn:hover { background: color-mix(in srgb, var(--lane) 40%, transparent); }
 .gp-dev-btn:active { transform: translateY(1px); }
 .gp-dev-btn.gp-dev-reset { width: auto; margin-left: 4px; padding: 0 8px; --lane: #ffd37a; font-size: 12.5px; }
+.gp-dev-btn.gp-dev-reset + .gp-dev-reset { margin-left: 0; }
+.gp-dev-btn:disabled { opacity: .4; cursor: not-allowed; }
+.gp-dev-btn:disabled:hover { background: color-mix(in srgb, var(--lane) 18%, transparent); }
+.gp-dev-btn:disabled:active { transform: none; }
 .gp-race-note { max-width: none; margin: 0; text-align: center; font-size: 13.5px; line-height: 1.4; }
 .rb {
   --rowh: clamp(44px, calc((100vh - 360px) / var(--rows)), 104px);
@@ -1437,7 +1443,7 @@ h1, h2, .display {
 
 /* The track's lane lights are red, so these are too. */
 .rb-lamp.on::after { --led: #ff2b2b; background: var(--led); border-color: var(--led); box-shadow: 0 0 10px var(--led), 0 0 22px color-mix(in srgb, var(--led) 60%, transparent); }
-/* Taking a lane out: the car with a little road, the line and the number are one box; on hover a red cross draws over it, corner to corner. */
+/* A crash in the race: the car with a little road, the line and the number are one box; on hover a red cross draws over it, corner to corner; a click asks to confirm. */
 .rb-x {
   position: absolute; z-index: 3; top: 0; right: 0; bottom: 0; width: calc(var(--carw) + 34px + 94px);
   padding: 0; border: 0; background: transparent; cursor: pointer; transition: background .2s;
@@ -1452,6 +1458,89 @@ h1, h2, .display {
 .rb-x:hover, .rb-x:focus-visible { background: rgba(255, 43, 43, .1); outline: none; }
 .rb-x:hover line, .rb-x:focus-visible line { stroke-dashoffset: 0; }
 .rb-x:hover line + line, .rb-x:focus-visible line + line { transition-delay: .16s; }
+/* A car that is out: its cross stays, the car and its row fade. */
+.rb-x:disabled { cursor: default; }
+.rb-x.set line { stroke-dashoffset: 0; transition: none; opacity: .85; }
+.rb-x.set:not(:disabled):hover { background: rgba(255, 255, 255, .06); }
+.rb-row.out .rb-car { filter: grayscale(.85) brightness(.55); }
+.rb-row.out .rb-name > span { color: var(--muted); }
+.rb-row.out .rb-best b { opacity: .45; }
+.rb-cur.out b { color: #ff3b3b; letter-spacing: .06em; font-style: italic; }
+.rb-count.out b { color: var(--muted); }
+.tw-row.out { opacity: .5; }
+.tw-row.out .tw-gap { color: #ff3b3b; font-weight: 700; letter-spacing: .06em; }
+
+/* Before the stage's first warm-up the cars are dragged onto other lanes (the name goes with its car). */
+.rb.movable { user-select: none; -webkit-user-select: none; }
+.rb-grab {
+  position: absolute; z-index: 3; top: 0; bottom: 0; left: var(--pre); right: 0;
+  padding: 0; border: 0; background: transparent; cursor: grab; touch-action: none;
+}
+.rb-grab:focus-visible { outline: 2px solid var(--fg, var(--lane)); outline-offset: -3px; }
+.rb.dragging, .rb.dragging .rb-grab { cursor: grabbing; }
+.rb-name, .rb-run { transition: transform .2s var(--ease); }
+.rb.settling .rb-name, .rb.settling .rb-run { transition: none; }
+.rb-car { transition: filter .15s, translate .15s; }
+.rb.movable:not(.dragging) .rb-row:hover .rb-car { translate: -3px 0; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .55)); }
+.rb.movable:not(.dragging) .rb-row:hover .rb-name > span::before { box-shadow: 0 0 0 1px var(--fg, var(--lane)), 0 0 14px color-mix(in srgb, var(--fg, var(--lane)) 45%, transparent); }
+/* The dragged car and name follow the pointer, lifted above the other lanes. */
+.rb-row.lift .rb-name, .rb-row.lift .rb-run { transform: translateY(var(--dy)); transition: none; }
+/* Raise the moving names and cars, not their rows: a row on top would cover the others' cars with its road. */
+.rb-row.lift .rb-name, .rb-row.swap .rb-name { position: relative; z-index: 3; }
+.rb-row.lift .rb-run { z-index: 3; }
+.rb-row.swap .rb-run { z-index: 2; }
+.rb-row.lift .rb-car { filter: drop-shadow(0 12px 16px rgba(0, 0, 0, .7)); translate: -6px 0; }
+.rb-row.lift .rb-name > span::before { box-shadow: 0 10px 22px rgba(0, 0, 0, .6); }
+/* A car on the target lane slides over to show the swap. */
+.rb-row.swap .rb-name, .rb-row.swap .rb-run { transform: translateY(var(--dy)); }
+/* The lane it will land on: outlined in its colour, its number glows. */
+.rb-row.drop .rb-road { box-shadow: inset 0 0 0 2px var(--fg, var(--lane)); background: color-mix(in srgb, var(--lane) 14%, #26262b); }
+.rb-row.drop .rb-num { box-shadow: 0 0 18px var(--lane); }
+.rb-row.drop.empty .rb-num { background: var(--lane); color: var(--ink, #111); }
+.rb-row.drop.empty .rb-name > span { opacity: 0; }
+
+/* The crash pop-up: the car once more, big, on its lane, the name and the lane number in its colour. */
+.crash-dialog {
+  width: min(640px, calc(100vw - 32px)); padding: 26px 28px 22px; overflow: hidden;
+  border: 1px solid var(--line); border-top: 5px solid #ff2b2b; background: var(--panel); color: var(--text);
+}
+.crash-dialog.undo { border-top-color: var(--fg, var(--lane)); }
+.crash-dialog::backdrop { background: rgb(0 0 0 / .8); }
+.crash-dialog[open] { animation: crash-in .22s var(--ease, ease-out) both; }
+@keyframes crash-in { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+.crash-title { margin: 0 0 18px; font: 800 italic 34px/1 var(--font-display); text-transform: uppercase; letter-spacing: -.01em; }
+.crash-dialog:not(.undo) .crash-title { color: #ff3b3b; }
+.crash-stage { display: grid; grid-template-columns: minmax(0, 1fr) 210px 16px 74px; height: 104px; align-items: stretch; }
+.crash-name { display: flex; align-items: center; padding-right: 14px; }
+.crash-name > span {
+  position: relative; isolation: isolate; width: 100%; height: 64px; padding: 0 18px; text-align: center;
+  font: 700 italic 26px/64px var(--font-display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.crash-name > span::before {
+  content: ''; position: absolute; inset: 0 6px; z-index: -1; transform: skewX(var(--slant));
+  border: 2.5px solid var(--fg, var(--lane)); background: var(--bg);
+}
+.crash-road { position: relative; background: #26262b; border-top: 1px solid #3a3a40; border-bottom: 1px solid #3a3a40; }
+.crash-car { position: absolute; top: 12%; right: 6px; height: 76%; aspect-ratio: 124 / 52; display: block; }
+.crash-dialog.undo .crash-car { filter: grayscale(.85) brightness(.55); }
+.crash-x { position: absolute; inset: 8px; width: calc(100% - 16px); height: calc(100% - 16px); overflow: visible; }
+.crash-x line {
+  stroke: #ff2b2b; stroke-width: 5px; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: .8;
+  filter: drop-shadow(0 0 8px rgba(255, 43, 43, .65)); animation: crash-draw .24s .2s ease-in forwards;
+}
+.crash-x line + line { animation-delay: .4s; }
+@keyframes crash-draw { to { stroke-dashoffset: 0; } }
+.crash-line { background: repeating-conic-gradient(#f2f2f2 0 25%, #121212 0 50%) 0 0 / 12px 12px; }
+.crash-num { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: var(--lane); color: var(--ink, #111); }
+.crash-num small { font: 700 11px/1 var(--font-body); text-transform: uppercase; letter-spacing: .1em; opacity: .75; }
+.crash-num span { font: 700 italic 44px/1 var(--font-display); }
+.crash-text { margin: 18px 0 0; color: var(--muted); line-height: 1.45; }
+.crash-actions { display: flex; justify-content: flex-end; gap: 14px; margin-top: 22px; }
+@media (max-width: 560px) {
+  .crash-stage { grid-template-columns: minmax(0, 1fr) 150px 12px 56px; height: 84px; }
+  .crash-name > span { font-size: 20px; height: 52px; line-height: 52px; }
+  .crash-num span { font-size: 34px; }
+}
 /* The warm-up lap next to the light: "1/2"; the lap number red when the car crossed once too often. */
 .rb-count {
   display: inline-flex; align-items: baseline; gap: 2px; color: var(--muted);
@@ -1598,6 +1687,129 @@ h1, h2, .display {
   .lane-times dd { font-size: 18px; }
   .lane-flag { width: 46px; font-size: 28px; }
   .checker { display: none; }
+}
+
+/* --- Grand Prix: the standings after a race (GUI_SPEC §6.1c) ---------------------------- */
+
+.gp-table-after { margin: 0; font: 700 italic 22px/1.2 var(--font-display); color: var(--muted); }
+/* Rows size to the window height (like the race page), big enough to read from across the room. */
+.sb {
+  --sep: 34px;
+  --rh: clamp(46px, calc((100vh - 308px - var(--seps) * var(--sep)) / var(--n)), 150px);
+  --cols: calc(var(--rh) * .95 + 22px) calc(var(--rh) * .72) minmax(0, 1fr) calc(var(--rh) * 2) calc(var(--rh) * 2.3 + 24px);
+  --sb-ease: cubic-bezier(.3, .7, .2, 1);
+  display: flex; flex-direction: column; gap: 6px; width: 100%;
+}
+.sb-colhead {
+  display: grid; grid-template-columns: var(--cols); padding: 0 20px;
+  font: 700 clamp(15px, calc(var(--rh) * .22), 22px)/1 var(--font-body); text-transform: uppercase; letter-spacing: .1em; color: var(--muted);
+}
+.sb-c-pos { padding-left: 14px; }
+.sb-c-gain, .sb-c-pts { text-align: right; }
+.sb-c-pts { padding-right: 18px; }
+.sb-rows { position: relative; height: calc(var(--n) * var(--rh) + var(--seps) * var(--sep)); }
+.sb-row {
+  position: absolute; left: 0; right: 0; height: calc(var(--rh) - 8px); padding: 0 20px;
+  top: calc(var(--slot) * var(--rh) + var(--above) * var(--sep) + 4px);
+  display: grid; grid-template-columns: var(--cols); align-items: center;
+  isolation: isolate; transition: top 1s var(--sb-ease);
+}
+.sb-row::before {
+  content: ''; position: absolute; inset: 0 8px; z-index: -1; transform: skewX(var(--slant));
+  background: var(--panel); border: 1px solid var(--line); border-left: 7px solid var(--zone, var(--muted));
+}
+.sb-row.lead::before { background: color-mix(in srgb, var(--accent) 9%, var(--panel)); }
+.z-final { --zone: var(--accent); }
+.z-smallFinal { --zone: #d6b25e; }
+.z-repechage { --zone: #3a9fef; }
+.z-out { --zone: #8a3a3a; }
+.sb-row.p1 { --zone: #f2c94c; }
+.sb-row.p2 { --zone: #c9ced6; }
+.sb-row.p3 { --zone: #cd8a4f; }
+.sb-pos { padding-left: 14px; font: 800 italic calc(var(--rh) * .62)/1 var(--font-display); }
+.sb-row.lead .sb-pos { color: var(--accent); }
+.sb-row.p1 .sb-pos, .sb-row.p2 .sb-pos, .sb-row.p3 .sb-pos { color: var(--zone); }
+.sb-move { font: 700 clamp(13px, calc(var(--rh) * .22), 26px)/1 var(--font-body); color: var(--muted); white-space: nowrap; }
+.sb-move b { margin-left: .2em; }
+.sb-row.moved .sb-move { animation: sb-fade .4s .7s both; }
+.sb-move.up { color: var(--ok); }
+.sb-move.down { color: var(--fail); }
+.sb-name { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-width: 0; }
+.sb-name > span {
+  display: block; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font: 700 italic calc(var(--rh) * .5 * var(--fit, 1))/1.05 var(--font-display);
+}
+.sb-name small { font: 600 clamp(15px, calc(var(--rh) * .24), 26px)/1.2 var(--font-body); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sb-gain { justify-self: end; display: flex; align-items: baseline; gap: .45em; }
+.sb-gain b { font: 800 italic calc(var(--rh) * .42)/1 var(--font-display); color: var(--accent); animation: sb-pop .5s .25s both; }
+.sb-gain small { font: 600 clamp(15px, calc(var(--rh) * .22), 24px)/1 var(--font-body); color: var(--muted); }
+.sb-pts { justify-self: end; display: flex; align-items: baseline; gap: .35em; padding-right: 18px; }
+.sb-pts b { display: inline-block; font: 800 italic calc(var(--rh) * .62)/1 var(--font-display); }
+.sb-pts small { font: 600 clamp(14px, calc(var(--rh) * .2), 22px)/1 var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+.sb-row.moved .sb-pts b { animation: sb-bump .6s .35s; }
+@keyframes sb-pop { from { opacity: 0; transform: scale(.4); } 70% { transform: scale(1.15); } to { opacity: 1; transform: none; } }
+@keyframes sb-bump { 40% { transform: scale(1.18); color: var(--accent); } }
+
+/* Where the places lead: a dashed line between the zones, the zone above and below named at its right end. */
+.sb-sep {
+  position: absolute; left: 0; right: 0; height: var(--sep);
+  top: calc(var(--b) * var(--rh) + var(--k) * var(--sep));
+  display: flex; align-items: center;
+}
+.sb-sep::before { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; border-top: 3px dashed var(--zone); transform: translateY(-1.5px); }
+.sb-sep-tags { position: relative; margin-left: auto; margin-right: 28px; display: flex; gap: 16px; padding: 0 14px; background: var(--bg); }
+.sb-tag { font: 700 italic 15px/1 var(--font-display); text-transform: uppercase; letter-spacing: .08em; color: var(--zone); white-space: nowrap; }
+
+/* The big footer button with a second line (the countdown to the standings, or where "next race" goes). */
+.gp-warm-btn:has(small) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.gp-warm-btn:has(small) span { font-size: 23px; }
+.gp-warm-btn small { font: 700 12.5px/1 var(--font-body); letter-spacing: .1em; opacity: .75; }
+.gp-warm-btn:disabled:not(.running) { cursor: default; color: var(--muted); }
+.gp-warm-btn:disabled:not(.running)::before { background: transparent; border-color: var(--line); filter: none; }
+
+/* The reveal when the race page turns to the standings: an orange panel with chequered edges sweeps in
+   from the left, holds with "Standings" on it, and sweeps out to the right; then the rows fly in. */
+.gp-table { position: relative; }
+.sb-wipe-clip { position: absolute; inset: -8px -24px 0; z-index: 30; overflow: hidden; pointer-events: none; }
+.sb-wipe {
+  --chk: conic-gradient(#111 25%, #f3f1ec 0 50%, #111 0 75%, #f3f1ec 0) 0 0 / 22px 22px;
+  position: absolute; top: 0; bottom: 0; left: -20%; width: 140%;
+  display: grid; place-items: center; background: var(--accent);
+  transform: translateX(-110%) skewX(var(--slant));
+  animation: sb-wipe var(--wipe) both;
+}
+.sb-wipe::before, .sb-wipe::after { content: ''; position: absolute; top: 0; bottom: 0; width: 44px; background: var(--chk); }
+.sb-wipe::before { left: 0; }
+.sb-wipe::after { right: 0; }
+.sb-wipe-text {
+  display: flex; flex-direction: column; align-items: flex-start; color: #111;
+  transform: skewX(calc(-1 * var(--slant))); animation: sb-wipe-text var(--wipe) both;
+}
+.sb-wipe-text small { font: 700 clamp(16px, 2vw, 26px)/1 var(--font-body); text-transform: uppercase; letter-spacing: .16em; }
+.sb-wipe-text b { font: 800 italic clamp(70px, 11vw, 180px)/.95 var(--font-display); text-transform: uppercase; letter-spacing: -.01em; }
+@keyframes sb-wipe {
+  0% { transform: translateX(-110%) skewX(var(--slant)); animation-timing-function: cubic-bezier(.2, .8, .3, 1); }
+  32% { transform: translateX(0) skewX(var(--slant)); }
+  56% { transform: translateX(0) skewX(var(--slant)); animation-timing-function: cubic-bezier(.7, 0, .8, .2); }
+  100% { transform: translateX(110%) skewX(var(--slant)); }
+}
+@keyframes sb-wipe-text {
+  0% { opacity: 0; translate: -18vw 0; }
+  32% { opacity: 1; translate: 0 0; animation-timing-function: linear; }
+  56% { translate: 3vw 0; }
+  100% { translate: 3vw 0; }
+}
+/* Under the wipe: the head and the footer fade in as it leaves, the rows fly in from the left one by one. */
+.gp-table.reveal .gp-race-head, .gp-table.reveal .sb-colhead, .gp-table.reveal .sb-sep { animation: sb-fade .45s calc(var(--rows-at, 850ms) - 100ms) both; }
+.gp-table.reveal .gp-race-head { animation-delay: 750ms; }
+.gp-table.reveal .gp-foot { animation: sb-fade .45s 1.3s both; }
+.sb.reveal .sb-row { animation: sb-in .55s calc(var(--rows-at) + var(--i) * 70ms) both cubic-bezier(.2, .8, .3, 1); }
+.sb.reveal .sb-row .sb-gain b { animation-delay: calc(var(--rows-at) + var(--i) * 70ms + .35s); }
+@keyframes sb-fade { from { opacity: 0; } }
+@keyframes sb-in { from { opacity: 0; transform: translateX(-90px) skewX(-8deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .sb-wipe-clip { display: none; }
+  .gp-table.reveal *, .sb.reveal .sb-row { animation: none !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {

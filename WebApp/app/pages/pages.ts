@@ -3,7 +3,7 @@
 // (fonts, slant, orange, lane colours) can be judged.
 import { html } from '../lib/html.ts';
 import { t } from '../i18n/i18n.ts';
-import { lang, theme, devTools, type Lang, type Theme } from '../lib/prefs.ts';
+import { lang, theme, devTools, standingsDelayS, STANDINGS_DELAY, type Lang, type Theme } from '../lib/prefs.ts';
 import { RacePresetsPage } from './racePresets.ts';
 import { TrackSetupPage } from './trackSetup.ts';
 import { TournamentsPage } from './tournaments.ts';
@@ -11,7 +11,7 @@ import { GrandPrixPage } from './grandPrix.ts';
 import { CarPresetsPage } from './carPresets.ts';
 import { AREAS } from '../shell/areas.ts';
 import { StatusPage } from './status.ts';
-import { PageHeader, Panel, Segmented, PlannedList, Button, ConfirmDialog } from '../ui/ui.ts';
+import { PageHeader, Panel, Segmented, PlannedList, Button, ConfirmDialog, Field, Stepper } from '../ui/ui.ts';
 import { laneColors, setLaneColor, resetLaneColors, currentLaneColor, textOn } from '../lib/laneColors.ts';
 import { useRef, useState } from 'preact/hooks';
 import { APP_VERSION } from '../lib/version.ts';
@@ -140,6 +140,12 @@ export function SettingsPage() {
       <${Panel} title=${t('set.lanes')}>
         <${LaneColorPicker} />
         <p class="hint">${t('set.lanes.hint')}</p>
+      <//>
+      <${Panel} title=${t('set.gp')}>
+        <${Field} label=${t('set.gp.delay')} id="set-standings-delay" hint=${t('set.gp.delay.hint')}>
+          <${Stepper} id="set-standings-delay" label=${t('set.gp.delay')} unit="s" value=${standingsDelayS.value}
+            min=${STANDINGS_DELAY.min} max=${STANDINGS_DELAY.max} onChange=${(v: number) => { standingsDelayS.value = v; }} />
+        <//>
       <//>
       <${Panel} title=${t('set.devTools')}>
         <${Segmented} label=${t('set.devTools')} value=${devTools.value ? 'on' : 'off'}

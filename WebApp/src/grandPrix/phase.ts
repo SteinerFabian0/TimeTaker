@@ -9,6 +9,9 @@
  * change its length (laps, or a qualifying's minutes) and how often each
  * driver drives each lane; the tournament's preset is the default, and only
  * what differs is stored. Race or qualifying comes from the preset.
+ * One exception to "a phase races the same": the small final has its own
+ * settings (a short race for it, the full one for the Grand Final), stored
+ * under its own key (`settingsKey`); taking turns stays the phase's.
  * Crash and false-start rules are not here: they stay fixed for the evening.
  */
 
@@ -45,6 +48,17 @@ export function phasesOf(plan: TournamentPlan): Phase[] {
       : stages.some(s => s.kind === 'repechage') ? 'second' : 'groups';
     return { column, kind, stages };
   });
+}
+
+/** Where a stage's evening settings are stored: its column, but the small final has its own. */
+export function settingsKey(s: Pick<Stage, 'column' | 'kind'>): string {
+  return s.kind === 'smallFinal' ? `${s.column}k` : String(s.column);
+}
+
+/** The stages of a phase that share one set of race settings: all of them, but the small final apart. */
+export function settingGroups(ph: Phase): Stage[][] {
+  const keys = [...new Set(ph.stages.map(settingsKey))];
+  return keys.map(k => ph.stages.filter(s => settingsKey(s) === k));
 }
 
 const clampInt = (v: unknown, min: number, max: number): number | undefined =>

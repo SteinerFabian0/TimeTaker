@@ -52,3 +52,11 @@ export const avgLapMs = signal(readMs('tt.avgLapMs', 27_000, ESTIMATE_LIMITS.avg
 export const changeoverMs = signal(readMs('tt.changeoverMs', 60_000, ESTIMATE_LIMITS.changeoverMs.min, ESTIMATE_LIMITS.changeoverMs.max));
 effect(() => write('tt.avgLapMs', String(avgLapMs.value)));
 effect(() => write('tt.changeoverMs', String(changeoverMs.value)));
+
+/**
+ * Grand Prix (GUI_SPEC §6.1c): seconds after a race has finished until the
+ * page turns to the standings by itself; 0 = never (the host presses the button).
+ */
+export const STANDINGS_DELAY = { min: 0, max: 60, def: 7 } as const;
+export const standingsDelayS = signal(readMs('tt.standingsDelayS', STANDINGS_DELAY.def, STANDINGS_DELAY.min, STANDINGS_DELAY.max));
+effect(() => write('tt.standingsDelayS', String(standingsDelayS.value)));

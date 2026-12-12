@@ -1,13 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultActiveLanes, defaultSeating, inactiveLanes, moveToLane, raceSchedule, raceScheduleSeated, validSeating } from '../src/presets/schedule.ts';
+import { defaultActiveLanes, defaultSeating, dropOnLane, inactiveLanes, moveToLane, raceSchedule, raceScheduleSeated, validSeating } from '../src/presets/schedule.ts';
 import { racesFor } from '../src/presets/preset.ts';
 
-test('a partial field leaves the last lanes empty by default', () => {
+test('a partial field leaves the outer lanes empty by default', () => {
   assert.deepEqual(defaultActiveLanes(6, 6), [1, 2, 3, 4, 5, 6]);
-  assert.deepEqual(defaultActiveLanes(5, 6), [1, 2, 3, 4, 5]);
+  assert.deepEqual(defaultActiveLanes(5, 6), [1, 2, 3, 4, 5]);       // odd: the extra empty lane at the far end
   assert.deepEqual(inactiveLanes(defaultActiveLanes(5, 6), 6), [6]);
-  assert.deepEqual(defaultActiveLanes(4, 6), [1, 2, 3, 4]);
+  assert.deepEqual(defaultActiveLanes(4, 6), [2, 3, 4, 5]);
+  assert.deepEqual(inactiveLanes(defaultActiveLanes(4, 6), 6), [1, 6]);
+  assert.deepEqual(defaultActiveLanes(3, 6), [2, 3, 4]);
+  assert.deepEqual(defaultActiveLanes(2, 6), [3, 4]);
+  assert.deepEqual(defaultActiveLanes(2, 4), [2, 3]);
   assert.deepEqual(defaultActiveLanes(7, 6), []);
 });
 
@@ -20,6 +24,18 @@ test('moving a car onto the empty lane: that driver starts there, his old lane i
   assert.deepEqual(moveToLane(s, 0, 7, 6), s);          // no such lane
   assert.equal(validSeating(moved, 6), true);
   assert.equal(validSeating([1, 1], 6), false);
+});
+
+test('dragging a car: onto a free lane it moves, onto a taken lane the two swap', () => {
+  const s = [1, 2, 3, 4];                               // lanes 1-4, 5 and 6 free
+  assert.deepEqual(dropOnLane(s, 2, 6, 6), [1, 6, 3, 4]);
+  assert.deepEqual(inactiveLanes(dropOnLane(s, 2, 6, 6), 6), [2, 5]);
+  assert.deepEqual(dropOnLane(s, 1, 3, 6), [3, 2, 1, 4]);   // swap
+  assert.deepEqual(dropOnLane(s, 5, 1, 6), s);             // lane 5 has no car
+  assert.deepEqual(dropOnLane(defaultSeating(4, 6), 1, 6, 6), [2, 3, 4, 5]);   // default 2-5: lane 1 has no car
+  assert.deepEqual(dropOnLane(s, 1, 7, 6), s);             // no such lane
+  assert.deepEqual(dropOnLane(s, 1, 1, 6), s);
+  assert.equal(validSeating(dropOnLane(s, 1, 3, 6), 6), true);
 });
 
 test('a moved seating: first race as seated, everyone drives every used lane k times, lane 3 never', () => {

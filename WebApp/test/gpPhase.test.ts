@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyPhase, changedFields, choosePreset, phasePresetId, phasesOf, setPhaseField } from '../src/grandPrix/phase.ts';
+import { applyPhase, changedFields, choosePreset, phasePresetId, phasesOf, setPhaseField, settingGroups, settingsKey } from '../src/grandPrix/phase.ts';
 import { laneLightMasks, laneMask } from '../src/track/laneLights.ts';
 import { BUILTIN_PRESETS, BUILTIN_IDS } from '../src/presets/preset.ts';
 import { planTournament } from '../src/tournaments/plan.ts';
@@ -48,4 +48,12 @@ test('lane lights: on for the used lanes, off for the rest', () => {
   assert.deepEqual(laneLightMasks([1, 2, 3, 4, 5], 6), { on: 0b011111, off: 0b100000 });
   assert.deepEqual(laneLightMasks([1, 2, 4, 5, 6], 6), { on: 0b111011, off: 0b000100 });
   assert.deepEqual(laneLightMasks([], 4), { on: 0, off: 0b1111 });
+});
+
+test('the small final keeps its own settings, apart from the Grand Final', () => {
+  const ph = phasesOf(planTournament(grf, 12, 6, { smallFinal: true }));
+  const finals = ph[2];
+  assert.deepEqual(finals.stages.map(settingsKey), ['3', '3k']);
+  assert.deepEqual(settingGroups(finals).map(g => g.map(s => s.id).join('+')), ['F', 'K']);
+  assert.deepEqual(settingGroups(ph[0]).map(g => g.map(s => s.id).join('+')), ['G1+G2']);   // groups race alike
 });

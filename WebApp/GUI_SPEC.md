@@ -322,11 +322,14 @@ A group only races on **as many lanes as it has drivers** (decided
 The lanes swap until every driver has driven every *used* lane k times, so a
 group always has k × drivers races, however many lanes the track has. Which
 lane stays empty is chosen per group **in the Grand Prix**, on the group's
-race page (§6.1b); the default is the **last lanes** (5 drivers on 6 lanes:
-lane 6 stays empty; decided 2026-11-23, replacing "centre out"). The host
-moves a car onto the empty lane: that driver starts there, his old lane is
-empty for the whole group. Rules: `src/presets/schedule.ts`
-(`defaultSeating`, `moveToLane`, `raceScheduleSeated`: block or every-race
+race page (§6.1b); the default is the **middle lanes, the outer ones stay
+empty** (decided 2026-12-12, replacing "the last lanes" of 2026-11-23): 4
+drivers on 6 lanes race on 2–5, 3 on 2–4, 2 on 3–4. An odd number of empty
+lanes leaves the extra one at the far end (5 on 6: lanes 1–5, lane 6 empty).
+The host drags a car onto another lane (§6.1b): onto an empty one that driver
+starts there and the old lane is empty for the whole group; onto a taken one
+the two swap. Rules: `src/presets/schedule.ts`
+(`defaultActiveLanes`, `defaultSeating`, `dropOnLane`, `raceScheduleSeated`: block or every-race
 rotation over the used lanes only).
 Points: places beyond the field size are simply unused (4 drivers → 6-5-4-3
 with the default table). **[idea]** option "scale table to field size".
@@ -578,8 +581,10 @@ dashed until they can be reached). Every setup page ends in a footer with
    tiebreaker) and defaults to the tournament template's. A different pick
    turns the dropdown **blue** and a circular arrow **↺** appears right of it,
    which goes back to the template's preset. The pick is per **phase**: all
-   cards of a column race the same (group A's dropdown also sets group B; the
-   Grand Final and the small final go together), and it is the same choice as
+   cards of a column race the same (group A's dropdown also sets group B),
+   except the **small final, which has its own** (decided 2026-12-12, replacing
+   "the Grand Final and the small final go together": e.g. a short race for the
+   small final, the default race for the Grand Final). It is the same choice as
    on the phase settings page (§6.1b). Picking another preset drops the
    phase's laps / races-per-lane changes. The overview's other control is
    **▲ / ▼** right of the two finals, moving the final's last seat
@@ -626,7 +631,9 @@ started (for now only the first; the others follow with racing).
    drivers by their finishing place instead of by seed) and is shown again
    on later pages. In the middle the settings, on the right the phase card.
    Every stage of the phase races
-   the same settings (group A and B alike). Shown: the **race preset**
+   the same settings (group A and B alike), except that the Finals page shows
+   **two blocks, "Grand Final" and "Small final"**, each with its own preset,
+   laps and races per lane (2026-12-12); taking turns stays the phase's. Shown: the **race preset**
    (dropdown, same choice as the overview's; replaces the laps/time toggle,
    2026-11-24), laps (a race) or minutes (a qualifying), **races per lane**,
    and **take turns** (no / 2 / 3 sections, default 2; only with several
@@ -637,7 +644,7 @@ started (for now only the first; the others follow with racing).
    rules are not here (fixed, §5.2a). The phase card: races and time of the
    phase, take turns, and its order in two columns (sections: A ½, B ½,
    A ½, B ½). Changes count in the overview's totals. Data:
-   `src/grandPrix/phase.ts` (`applyPhase`, `setPhaseField`, `phasesOf`).
+   `src/grandPrix/phase.ts` (`applyPhase`, `setPhaseField`, `phasesOf`, `settingsKey`, `settingGroups`).
 2. **Race pages**, one **timeline tab per section** ("Group A 1/2", "Group B
    1/2", "Group A 2/2" …), each showing that section's first race: the
    start/finish line from above, turned so the lanes stack **1 (top) … L**,
@@ -653,19 +660,39 @@ started (for now only the first; the others follow with racing).
    WARMUP", the last line orange), as high as the lanes. Names are centred in
    their parallelograms; the lights are drawn **red**, like the track's. All
    lanes are shown; a
-   lane without a car reads "Lane free". **Taking a lane out** (2026-11-24,
-   replaced the "disable lane" link): car with its piece of road, line and
-   number are one box; hovering it draws a **red cross** corner to corner, a
-   click moves that lane's car
-   to the (first) free lane, the name goes with it, and it holds for all of
-   the stage's races; it is offered only until the warm-up of a stage's first
-   race (Group A 1/2 and Group B 1/2), later sections show the lanes fixed. Names cannot
-   be swapped otherwise (no drag and drop, decided 2026-11-23). This page is
-   what the TV shows so everyone finds their seat.
+   lane without a car reads "Lane free". **Choosing the lanes: drag and drop**
+   (2026-12-12, replaced the click-to-take-out cross of 2026-11-24 and the "no
+   drag and drop" of 2026-11-23: with e.g. 4 cars on 6 lanes the host could not
+   pick which lanes are used). The host drags a car (name, car, line or number;
+   the name goes with it) onto another lane: it follows the pointer up and
+   down, the lane under it is outlined in its colour and its number glows; on
+   a **free lane** the car moves there (its old lane becomes free), on a
+   **taken lane** the two drivers **swap** (that car slides over to show it
+   before the drop). Nothing changes until the drop; Esc cancels; with the
+   keyboard ArrowUp/ArrowDown on a focused car. Mouse, pen and touch. The car
+   shown on a lane stays that lane's car (step Cars). It holds for all of the
+   stage's races and is offered only until the warm-up of a stage's first race
+   (Group A 1/2 and Group B 1/2); later sections show the lanes fixed.
+   `dropOnLane` in `src/presets/schedule.ts`. This page is what the TV shows
+   so everyone finds their seat.
+   **Crash** (2026-12-12; crash policy "car is out" only): from lights out,
+   hovering a car (with its piece of road, line and number) draws the **red
+   cross** corner to corner; a click opens a **confirm pop-up** (page behind
+   dark): "Crash?", the driver's name in its lane-coloured box, the car once
+   more, big, on its lane with the cross drawing over it, and the lane number
+   in its colour. Cancel has the focus; "Confirm crash" puts the car out
+   (`crashOut` host action at the last device event: later crossings on that
+   lane do not count, the race no longer waits for it). The row then shows the
+   car greyed with the cross kept, **OUT** in red instead of the lap clock,
+   and OUT in the position table. Clicking a car that is out offers "Take the
+   crash back?" (an `undo` action). Not offered during the warm-up or the
+   start lights, nor for a car that finished. `crashOut` / `undoCrash` in
+   `app/lib/race.ts` (the race run keeps its host actions; the engine folds
+   them).
    **Warm-up** (added 2026-11-24, reworked the same day): a big orange
    parallelogram **"Start warm-up"** sits in the footer between Back and Next
    (about three times Next's width). The host first puts every car just
-   before the line. On press: the big call fades out, the lanes can no longer be taken out, and the
+   before the line. On press: the big call fades out, the cars can no longer be dragged, and the
    stage's lanes are **locked for the whole group phase** (`gpLocked`,
    stored); the used lanes start detecting (`LANE_SAMPLING` ON); all lights
    go **off**. The name boxes, the track's edge and the cars slide to the
@@ -732,10 +759,16 @@ started (for now only the first; the others follow with racing).
    themselves just after lights out (0.2–0.5 s), as real cars would: that
    first crossing starts the lap timing and is not a lap, so every press
    after it is a lap (a press under the minimum lap time is ignored and the
-   clock runs on). A **"Pre-race"** button in the bar puts the race back to
-   before its warm-up, from the warm-up or the race (`resetToPreRace`: a
-   running start sequence is aborted, race and warm-up are gone, the race no
-   longer counts as finished, a stage's first race frees its lanes again).
+   clock runs on). Two more buttons in the bar, always shown with the dev
+   tools on (2026-12-12): **"Pre-warm-up"** puts the race back to before its
+   warm-up, as if it never ran (`resetToPreWarmup`: a running start sequence
+   is aborted, race and warm-up are gone, the race no longer counts as
+   finished, its places and points leave the standings, a stage's first race
+   frees its lanes again); **"Pre-race"** does the same and then jumps to just
+   after the warm-up (the drive over, every car through its warm-up laps,
+   lights red, "Start race"). Both only for the race that finished last or
+   one not finished yet (`canResetRace`; otherwise greyed out), since a later
+   race builds on the earlier ones.
    The lap times sit on the row's middle, level with the names. The name
    boxes are sized for **12 letters** (the name limit) at the names' size
    and grow with the rows; a name of wide letters gets a smaller font
@@ -776,6 +809,44 @@ started (for now only the first; the others follow with racing).
    session drives the lights. (The app's connection to a real time taker is
    wired with the Status area; until then the page says no time taker is
    connected.)
+
+### 6.1c Standings between the races (built 2026-12-12, waiting for feedback)
+
+- **Timeline:** after every section's race tab a **Standings** tab ("Tabelle",
+  sub-line the section, e.g. "Group A 1/2"). It opens once the section's first
+  race has finished; the next section opens when all races of this one have
+  finished (a section now runs all its races, not only the first).
+- **Race page:** the section tab shows the stage's **current race**
+  (`gpRaceAt`, stored); "Race n of 18" counts on. When a race finishes its
+  places become points (the preset's points table; a disqualified car gets
+  none) and are stored per race (`gpResults`, `tt.gp.setup`). The big button
+  then reads **"Race finished"** with a small countdown "Standings in 7 s";
+  after **Settings → Grand Prix → Standings after a race** (default **7 s**,
+  0 = only by the button) the page turns to the Standings tab by itself (once
+  per race; pressing the button goes at once, so does Next). A finished race
+  page stays finished: no warm-up or start again (after a reload without its
+  times).
+- **Standings page:** fits the screen like the race page, rows sized to the
+  window height. Per driver, best first: the **place** (huge; shared on a
+  tie), its **move** since the race before (green ▲2 / red ▼1 / –), the
+  **name** (with wins and best lap small below), the points the **last race**
+  gave ("+6", with the place in it) and the **total** (huge). On opening, the
+  rows stand as before the race and slide to their new places; the totals
+  count the new points in. Ties on points: the template's tie-break (more
+  wins then best lap, best lap, more wins = shared place; "tiebreaker race"
+  orders like the first until the tiebreaker race is built).
+- **Where the places lead:** a dashed line between the rows where the
+  destination changes, named at its right end ("▲ Grand Final ▼ Second
+  chance"; also Small final, Out), each row's left edge in its zone's colour
+  (Grand Final orange, second chance blue, small final gold, out dark red).
+  No lines in a final (gold, silver, bronze for its top three instead).
+- **"Go to next race"** (the same big button) opens the next race of the
+  section, or the next section's race page after its last race. After the
+  last race of a phase it reads "Groups finished" (disabled) until the next
+  phase can be opened (needs the stage results routed into its seats).
+- Code: `src/grandPrix/standings.ts` (`raceResultRows`, `stageStandings`,
+  `destinations`, `zones`), `app/lib/race.ts` (results on finish, finished
+  runs kept for their page), `app/pages/grandPrix.ts` (`StandingsView`).
 
 ### 6.2 Rules
 
@@ -937,6 +1008,9 @@ Built 2026-11-24 (`app/pages/status.ts`, wiring in `app/lib/device.ts`):
   swatch opens the system colour picker; a changed lane gets the "changed"
   underline, "Back to the default colours" resets all. Per browser
   (`app/lib/laneColors.ts`); a chosen colour applies in both themes.
+- **Grand Prix:** "Standings after a race", seconds from a race's end until
+  the page turns to the standings (default 7, 0–60, 0 = only by the button;
+  `standingsDelayS` in `app/lib/prefs.ts`, §6.1c). Added 2026-12-12.
 - Number/time format follows the language (German: `27,384 s`).
 - Data: export / import presets, templates, drivers (JSON file) to share with
   colleagues; export events/races (`timetaker-race` exists).
