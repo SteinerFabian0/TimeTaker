@@ -49,8 +49,10 @@ typedef enum {
     OP_CAL_CMD,        /* COMMAND CALIBRATE (not sequenced) */
     OP_CAL_STATUS,     /* STATUS while learning (not sequenced) */
     OP_CAL_SIGNAL,     /* SIGNAL after learning (not sequenced) */
+    OP_FIFO_HEAD,      /* EVENT_FIFO header only: how many records to read */
+    OP_RAW_HEAD,       /* RAW_FIFO header only: how many samples to read   */
 } laneOp_e;
-_Static_assert(OP_CAL_SIGNAL <= 0x1F, "op fits the tag's 5 bits");
+_Static_assert(OP_RAW_HEAD <= 0x1F, "op fits the tag's 5 bits");
 
 #define LANE_TAG(lane, op, gen)  ((uint16_t)(((uint16_t)(gen) << 8) | ((uint16_t)(op) << 3) | (uint16_t)(lane)))
 #define LANE_TAG_LANE(tag)       ((uint8_t)((tag) & 0x7U))
@@ -119,6 +121,8 @@ typedef struct {
     bool             opPending;          /* one sequenced transfer in flight */
     bool             pollAgain;
     bool             rawAgain;
+    uint16_t         fifoBodyBytes;      /* > 0: read this much of EVENT_FIFO next */
+    uint16_t         rawBodyBytes;       /* > 0: read this much of RAW_FIFO next   */
     uint32_t         nextVerifyMs;
     uint32_t         lastPollMs;
     uint32_t         lastRawMs;
@@ -454,6 +458,42 @@ static void laneVerifyResult(uint8_t lane, const laneStatus_t *st)
 
 /* --- Polling results ----------------------------------------------------------- */
 
+/*
+ * FIFO reads come in two steps: the header alone, then exactly the records it
+ * announced. The C5 I3C controller reports a read the target ends early
+ * (T-bit) as an error (SER.COVR, bench 2026-12-03), so the control never asks
+ * for more than the lane has. The header read pops nothing (the lane pops only
+ * records clocked out whole); the lane can only have gained records by the
+ * body read, and the read stops after the announced ones.
+ */
+static void laneHeadResult(uint8_t lane, uint8_t op, uint16_t rxLen)
+{
+    laneSlot_t *s = &laneSlots[lane];
+    if (op == OP_FIFO_HEAD) {
+        laneFifoHeader_t hdr;
+        if (rxLen < sizeof(hdr)) {
+            return;
+        }
+        memcpy(&hdr, s->rx, sizeof(hdr));
+        const uint8_t n = (hdr.count > LANE_FIFO_READ_MAX) ? (uint8_t)LANE_FIFO_READ_MAX : hdr.count;
+        s->fifoBodyBytes = (n == 0U) ? 0U
+                         : (uint16_t)(sizeof(laneFifoHeader_t) + (uint16_t)n * sizeof(laneEvent_t));
+    } else {
+        laneRawHeader_t hdr;
+        if (rxLen < sizeof(hdr)) {
+            s->rawAgain = false;
+            return;
+        }
+        memcpy(&hdr, s->rx, sizeof(hdr));
+        const uint8_t n = (hdr.count > LANE_RAW_READ_MAX) ? (uint8_t)LANE_RAW_READ_MAX : hdr.count;
+        s->rawBodyBytes = (n == 0U) ? 0U
+                        : (uint16_t)(sizeof(laneRawHeader_t) + (uint16_t)n * sizeof(uint16_t));
+        if (n == 0U) {
+            s->rawAgain = false;
+        }
+    }
+}
+
 static void laneFifoResult(uint8_t lane, uint16_t rxLen)
 {
     laneSlot_t      *s = &laneSlots[lane];
@@ -776,6 +816,18 @@ static void laneDone(uint16_t tag, ctrlStatus_e status, uint16_t rxLen)
     if (lane > LANE_MAX_LANES) {
         return;
     }
+    if (status != CTRL_OK) {
+        /* Bench diagnostics: op << 24 | refused << 20 | I3C SER (low 16 bits). */
+        const uint32_t ser = i3cCtrlGetStats()->lastSer;
+        logLine_t l;
+        logLineInit(&l, "LANE ");
+        logLineU32(&l, lane);
+        logLineStr(&l, " XFER FAIL");
+        logLineKv(&l, "op", (int32_t)op);
+        logLineKv(&l, "st", (int32_t)status);
+        logLineKv(&l, "ser", (int32_t)(ser & 0x001FFFFFU));
+        hostManagerLog(HP_LOG_WARN, &l);
+    }
     laneSlot_t *s = &laneSlots[lane];
 
     if (op == OP_PROBE) {
@@ -886,6 +938,10 @@ static void laneDone(uint16_t tag, ctrlStatus_e status, uint16_t rxLen)
         laneVerifyResult(lane, &st);
         break;
     }
+    case OP_FIFO_HEAD:
+    case OP_RAW_HEAD:
+        laneHeadResult(lane, op, rxLen);
+        break;
     case OP_FIFO:   laneFifoResult(lane, rxLen); break;
     case OP_RAW:    laneRawResult(lane, rxLen);  break;
     case OP_HEALTH: {
@@ -920,15 +976,23 @@ static void laneService(uint8_t lane, uint32_t now)
         return;
     }
 
-    if (s->state == SLOT_CONFIGURED && (s->pollAgain || now - s->lastPollMs >= LANE_MANAGER_POLL_MS)) {
+    if (s->state == SLOT_CONFIGURED && s->fifoBodyBytes != 0U) {
+        const uint16_t len = s->fifoBodyBytes;
+        s->fifoBodyBytes = 0U;
+        laneStep(lane, OP_FIFO, LANE_REG_EVENT_FIFO, NULL, 0U, s->rx, len, NULL);
+    } else if (s->state == SLOT_CONFIGURED && s->rawBodyBytes != 0U) {
+        const uint16_t len = s->rawBodyBytes;
+        s->rawBodyBytes = 0U;
+        laneStep(lane, OP_RAW, LANE_REG_RAW_FIFO, NULL, 0U, s->rx, len, NULL);
+    } else if (s->state == SLOT_CONFIGURED && (s->pollAgain || now - s->lastPollMs >= LANE_MANAGER_POLL_MS)) {
         s->lastPollMs = now;
         s->pollAgain  = false;
-        laneStep(lane, OP_FIFO, LANE_REG_EVENT_FIFO, NULL, 0U, s->rx, (uint16_t)LANE_FIFO_READ_BYTES, NULL);
+        laneStep(lane, OP_FIFO_HEAD, LANE_REG_EVENT_FIFO, NULL, 0U, s->rx, (uint16_t)sizeof(laneFifoHeader_t), NULL);
     } else if (s->state == SLOT_CONFIGURED && lane == laneRawLane
                && (s->rawAgain || now - s->lastRawMs >= LANE_MANAGER_RAW_POLL_MS)) {
         s->lastRawMs = now;
         s->rawAgain  = false;
-        laneStep(lane, OP_RAW, LANE_REG_RAW_FIFO, NULL, 0U, s->rx, (uint16_t)LANE_RAW_READ_BYTES, NULL);
+        laneStep(lane, OP_RAW_HEAD, LANE_REG_RAW_FIFO, NULL, 0U, s->rx, (uint16_t)sizeof(laneRawHeader_t), NULL);
     } else if ((int32_t)(now - s->lastHealthMs) >= (int32_t)LANE_MANAGER_HEALTH_MS) {
         s->lastHealthMs = now;
         laneStep(lane, OP_HEALTH, LANE_REG_STATUS, NULL, 0U, s->rx, (uint16_t)sizeof(laneStatus_t), NULL);
@@ -1250,10 +1314,12 @@ void laneManagerArmSampling(uint8_t laneMask)
 ctrlStatus_e laneManagerSetLed(uint8_t laneMask, const laneLed_t *led)
 {
     CTRL_RETURN_IF_ERR(laneCheckMask(laneMask));
+    laneLed_t scaled = *led;   /* every level is relative to the brightness setting */
+    scaled.level = laneLogicLedScale(led->level, settingsStoreData()->device.laneLedLevel);
     bool any = false;
     for (uint8_t n = 1U; n <= LANE_MAX_LANES; n++) {
         if ((laneMask & LANE_LOGIC_MASK(n)) != 0U && laneOnBus(n)) {
-            laneWrite(n, LANE_REG_LED, led, (uint8_t)sizeof(*led));
+            laneWrite(n, LANE_REG_LED, &scaled, (uint8_t)sizeof(scaled));
             any = true;
         }
     }

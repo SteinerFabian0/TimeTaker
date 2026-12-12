@@ -41,6 +41,7 @@ usage: node tools/tt.ts [--port PATH | --sim [--cars]] [--seconds N] <command>
   lane raw LANE [decimation]         stream raw samples (--seconds, default 2)
   lane calibrate MASK [forget]       raw LANE_CALIBRATE (outcomes arrive as events; prefer \`calibrate\`)
   watch                              print events as they come (--seconds, default forever)
+  watch power                        the same, after cycling the lane rail (off 0.5 s, on)
   start [lights step holdMin holdMax pulseMs pulses]
   abort
   bind list | bind allow SECONDS | bind remove HEX32 | bind clear
@@ -230,6 +231,11 @@ export async function main(argv: string[], out: (l: string) => void = console.lo
         bench.watch = true;
         for (const e of bench.events) out((await import('./lib/bench.ts')).formatEvent(e));
         const ms = seconds ? Number(seconds) * 1000 : Number.POSITIVE_INFINITY;
+        if (sub === 'power') {   // cycle the lane rail while listening: catches the join logs
+          await api.lanePower(false);
+          await bench.sleep(500);
+          await api.lanePower(true);
+        }
         await new Promise<void>((resolve) => {
           if (Number.isFinite(ms)) clock.setTimeout(resolve, ms);
           bench.session.closed().then(() => resolve(), () => resolve());

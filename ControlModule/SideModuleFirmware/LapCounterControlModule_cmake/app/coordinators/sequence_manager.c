@@ -21,6 +21,7 @@
 #include "sys_time.h"
 #include "log_line.h"
 #include "lane_manager.h"
+#include "settings_store.h"
 #include "host_manager.h"
 
 /* States: ctrl_policy.h (IDLE, ARMING, ARMED). */
@@ -137,6 +138,7 @@ ctrlStatus_e sequenceManagerStart(const hpStartSequenceReq_t *req, uint64_t *t0U
         .holdMinMs = req->holdMinMs,
         .holdMaxMs = req->holdMaxMs,
         .leadMs    = req->leadMs,
+        .ledLevel  = laneLogicLedScale(1000U, settingsStoreData()->device.laneLedLevel),
     };
     CTRL_RETURN_IF_ERR(seqPlannerPlan(&params, lanes, sysTimeNowUs(), word, &seqPlan));
 

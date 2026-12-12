@@ -326,3 +326,20 @@ void laneLogicNodeInfo(uint8_t lane, const laneId_t *id, uint8_t nodeState, hpNo
     out->fwGitRev   = id->fwGitRev;
     out->imageCrc   = id->imageCrc;
 }
+
+uint16_t laneLogicLedBrightness(uint16_t stored)
+{
+    return (stored == 0U || stored > 1000U) ? 1000U : stored;
+}
+
+uint16_t laneLogicLedScale(uint16_t level, uint16_t brightness)
+{
+    if (level == 0U) {
+        return 0U;
+    }
+    if (level > 1000U) {
+        level = 1000U;
+    }
+    const uint32_t scaled = ((uint32_t)level * laneLogicLedBrightness(brightness) + 500U) / 1000U;
+    return (scaled == 0U) ? 1U : (uint16_t)scaled;
+}

@@ -44,6 +44,7 @@ typedef struct {
     uint16_t holdMinMs;
     uint16_t holdMaxMs;     /* >= holdMinMs */
     uint16_t leadMs;        /* 0 = SEQ_PLANNER_MIN_LEAD_MS */
+    uint16_t ledLevel;      /* LED_ON level 1..1000 (brightness setting); 0 = 1000 */
 } seqPlanParams_t;
 
 typedef struct {

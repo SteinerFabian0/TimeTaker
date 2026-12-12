@@ -186,6 +186,15 @@ ctrlStatus_e laneLogicCheckConfig(const hpLaneConfig_t *cfg);
  * 200 mA IR pulses of six lanes never overlap. */
 void laneLogicDefaultConfig(uint8_t lane, hpLaneConfig_t *cfg);
 
+/* Lane LED brightness from deviceSettings.laneLedLevel: 1..1000, where 0
+ * (settings stored before protocol 0.7) and anything above 1000 mean full. */
+uint16_t laneLogicLedBrightness(uint16_t stored);
+
+/* A lane LED level (0..1000, perceived) scaled by the brightness (1..1000).
+ * A lit level never scales to 0, so "on" stays on (and LED_ON param 0 would
+ * mean "keep the current level" on the lane). */
+uint16_t laneLogicLedScale(uint16_t level, uint16_t brightness);
+
 /* --- Calibration (LANE_CALIBRATE) --- */
 
 #define LANE_LOGIC_CAL_POLL_MS     10U     /* STATUS read spacing while learning      */

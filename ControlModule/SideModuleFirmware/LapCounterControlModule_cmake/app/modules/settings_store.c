@@ -58,6 +58,7 @@ static void settingsDefaults(settingsData_t *d)
     memset(d, 0, sizeof(*d));
     memcpy(d->device.deviceName, "TimeTaker", 9);
     d->device.bleEnabled = 1U;
+    d->device.laneLedLevel = 1000U;
     for (uint8_t n = 1U; n <= LANE_MAX_LANES; n++) {
         laneLogicDefaultConfig(n, &d->laneConfig[n - 1U]);
         d->laneSampling[n - 1U] = (uint8_t)HP_SAMPLING_OFF;   /* the host switches sensors on */

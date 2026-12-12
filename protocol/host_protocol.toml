@@ -52,7 +52,7 @@
 
 [protocol]
 major = 0
-minor = 6
+minor = 7
 max_payload = 240   # header 4 + payload 240 = 244 raw bytes; the nRF link adds 1 channel byte (245)
 max_event_payload = 24   # events incl. evSeq: the control module's event log slot (event_log.h)
 
@@ -563,7 +563,8 @@ doc = "Persistent device settings (settings_store)"
 fields = [
   { name = "deviceName", type = "str[24]", doc = "Shown in the app" },
   { name = "bleEnabled", type = "u8", doc = "0 = the nRF stops advertising" },
-  { name = "reserved", type = "u8[3]" },
+  { name = "laneLedLevel", type = "u16", doc = "Lane LED (start light) brightness, 1..1000 perceived (gamma on the lane); every lane LED level the control sends is scaled by it. 0 = full (1000): settings stored before 0.7 held 0 here" },
+  { name = "reserved", type = "u8" },
 ]
 
 # ---------------------------------------------------------------------------
@@ -766,7 +767,7 @@ id = 0x13
 name = "SETTINGS_GET"
 kind = "request"
 example_request = {}
-example_response = { settings = { deviceName = "TimeTaker", bleEnabled = 1, reserved = "000000" } }
+example_response = { settings = { deviceName = "TimeTaker", bleEnabled = 1, laneLedLevel = 1000, reserved = 0 } }
 doc = "Reads the persistent device settings."
 request = []
 response = [
@@ -782,7 +783,7 @@ request = [
   { name = "settings", type = "deviceSettings" },
 ]
 response = []
-example_request = { settings = { deviceName = "TimeTaker Opa", bleEnabled = 1, reserved = "000000" } }
+example_request = { settings = { deviceName = "TimeTaker Opa", bleEnabled = 1, laneLedLevel = 400, reserved = 0 } }
 example_response = {}
 
 # ---------------------------------------------------------------------------

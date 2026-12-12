@@ -12,7 +12,7 @@
 import { decodeStruct, encodeStruct } from './wire.ts';
 import type { StructDesc } from './wire.ts';
 
-export const PROTO = { major: 0, minor: 6, maxPayload: 240, headerBytes: 4 } as const;
+export const PROTO = { major: 0, minor: 7, maxPayload: 240, headerBytes: 4 } as const;
 
 /** USB identity of the control module: the Web Serial port filter. */
 export const USB_ID = { vendorId: 0x1209, productId: 0x0001, product: 'TimeTaker' } as const;
@@ -419,7 +419,8 @@ export const DEVICE_SETTINGS: StructDesc = {
   fields: [
     { name: 'deviceName', kind: 'str', size: 24 },
     { name: 'bleEnabled', kind: 'scalar', type: 'u8' },
-    { name: 'reserved', kind: 'bytes', size: 3 },
+    { name: 'laneLedLevel', kind: 'scalar', type: 'u16' },
+    { name: 'reserved', kind: 'scalar', type: 'u8' },
   ],
 };
 export type DeviceSettings = {
@@ -427,7 +428,9 @@ export type DeviceSettings = {
   deviceName: string;
   /** 0 = the nRF stops advertising */
   bleEnabled: number;
-  reserved: Uint8Array;
+  /** Lane LED (start light) brightness, 1..1000 perceived (gamma on the lane); every lane LED level the control sends is scaled by it. 0 = full (1000): settings stored before 0.7 held 0 here */
+  laneLedLevel: number;
+  reserved: number;
 };
 export const encodeDeviceSettings = (v: DeviceSettings): Uint8Array => encodeStruct(DEVICE_SETTINGS, v);
 export const decodeDeviceSettings = (b: Uint8Array): DeviceSettings => decodeStruct(DEVICE_SETTINGS, b) as DeviceSettings;

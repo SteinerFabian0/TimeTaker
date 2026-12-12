@@ -357,7 +357,10 @@ void i3cCtrlRun(void)
 
     if (i3cCtrlQueuePop(&i3cCtrlPrio, &i3cCtrlCur) || i3cCtrlQueuePop(&i3cCtrlNormal, &i3cCtrlCur)) {
         i3cCtrlBusy = true;
-        if (i3cCtrlLaunch() != HAL_OK) {
+        const hal_status_t launched = i3cCtrlLaunch();
+        if (launched != HAL_OK) {
+            /* Bit 20 marks "the HAL refused to start it" in the lane log. */
+            i3cCtrlStats.lastSer = 0x00100000U | ((uint32_t)launched & 0xFFU);
             i3cCtrlFinish(CTRL_ERR_I3C, 0U);   /* HAL busy or refused: the queue goes on */
         }
     }

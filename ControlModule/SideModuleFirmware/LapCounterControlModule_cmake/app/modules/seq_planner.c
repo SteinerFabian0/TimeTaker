@@ -42,6 +42,7 @@ ctrlStatus_e seqPlannerPlan(const seqPlanParams_t *params, uint8_t presentMask, 
     const uint32_t leadMs = (params->leadMs == 0U) ? SEQ_PLANNER_MIN_LEAD_MS : params->leadMs;
     const uint32_t riseMs = (params->pulseRiseMs == 0U) ? SEQ_PLANNER_DEFAULT_PULSE_MS : params->pulseRiseMs;
     const uint8_t  k      = params->attentionPulses;
+    const uint16_t ledLevel = (params->ledLevel == 0U || params->ledLevel > 1000U) ? 1000U : params->ledLevel;
 
     /* Hold drawn in µs, so Tout is not even predictable to the millisecond.
      * The range fits u32: 65535 ms = 65 535 000 µs. Modulo bias < 2^-6. */
@@ -80,13 +81,13 @@ ctrlStatus_e seqPlannerPlan(const seqPlanParams_t *params, uint8_t presentMask, 
         if (k != 0U) {
             put(l, LANE_ACT_LED_PULSE, (uint16_t)riseMs, plan->t0Us);
             if (j == 0U) {
-                put(l, LANE_ACT_LED_ON, 1000U, plan->t0Us + pulsesUs - riseUs);   /* last peak */
+                put(l, LANE_ACT_LED_ON, ledLevel, plan->t0Us + pulsesUs - riseUs);   /* last peak */
             } else {
                 put(l, LANE_ACT_LED_OFF, 0U, tTrough);
-                put(l, LANE_ACT_LED_ON, 1000U, tTrough + (uint64_t)j * stepUs);
+                put(l, LANE_ACT_LED_ON, ledLevel, tTrough + (uint64_t)j * stepUs);
             }
         } else {
-            put(l, LANE_ACT_LED_ON, 1000U, plan->t0Us + (uint64_t)j * stepUs);
+            put(l, LANE_ACT_LED_ON, ledLevel, plan->t0Us + (uint64_t)j * stepUs);
         }
         put(l, LANE_ACT_LED_OFF, 0U, plan->toutUs);
     }

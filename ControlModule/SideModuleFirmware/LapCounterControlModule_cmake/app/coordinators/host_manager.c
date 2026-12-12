@@ -30,6 +30,7 @@
 #include "sys_time.h"
 #include "device_id.h"
 #include "settings_store.h"
+#include "lane_logic.h"
 #include "ctrl_master.h"
 #include "lane_manager.h"
 #include "sequence_manager.h"
@@ -623,10 +624,11 @@ static ctrlStatus_e hostManagerSettingsSet(const uint8_t *req, uint16_t reqLen, 
     HOST_MANAGER_NEED(reqLen, HP_SETTINGS_SET_REQ_BYTES);
     hpSettingsSetReq_t r;
     memcpy(&r, req, sizeof(r));
-    if (r.settings.bleEnabled > 1U) {
+    if (r.settings.bleEnabled > 1U || r.settings.laneLedLevel > 1000U) {
         return CTRL_ERR_INVALID_ARG;
     }
-    memset(r.settings.reserved, 0, sizeof(r.settings.reserved));
+    r.settings.laneLedLevel = laneLogicLedBrightness(r.settings.laneLedLevel);   /* 0 (older app) = full */
+    r.settings.reserved     = 0U;
     const bool bleChanged = r.settings.bleEnabled != settingsStoreData()->device.bleEnabled;
     settingsStoreSetDevice(&r.settings);
     if (bleChanged) {

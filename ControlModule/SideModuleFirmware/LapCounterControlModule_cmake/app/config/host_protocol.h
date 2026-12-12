@@ -24,7 +24,7 @@ _Static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__,
                "host protocol structs assume a little-endian target");
 
 #define HP_PROTO_MAJOR      0U
-#define HP_PROTO_MINOR      6U
+#define HP_PROTO_MINOR      7U
 #define HP_MAX_PAYLOAD      240U
 #define HP_MAX_FRAME_RAW    (4U + HP_MAX_PAYLOAD)  /* header + payload, before CRC and COBS */
 
@@ -324,9 +324,10 @@ _Static_assert(sizeof(hpBindEntry_t) == 44U, "hpBindEntry_t layout");
 
 /* Persistent device settings (settings_store) */
 typedef struct __attribute__((packed)) {
-    char    deviceName[24]; /* UTF-8, zero-padded, not always terminated; Shown in the app */
-    uint8_t bleEnabled;     /* 0 = the nRF stops advertising */
-    uint8_t reserved[3];
+    char     deviceName[24]; /* UTF-8, zero-padded, not always terminated; Shown in the app */
+    uint8_t  bleEnabled;     /* 0 = the nRF stops advertising */
+    uint16_t laneLedLevel;   /* Lane LED (start light) brightness, 1..1000 perceived (gamma on the lane); every lane LED level the control sends is scaled by it. 0 = full (1000): settings stored before 0.7 held 0 here */
+    uint8_t  reserved;
 } hpDeviceSettings_t;
 _Static_assert(sizeof(hpDeviceSettings_t) == 28U, "hpDeviceSettings_t layout");
 #define HP_DEVICE_SETTINGS_BYTES 28U
