@@ -801,6 +801,11 @@ The power board joins the system like any other edge node:
 | Decide: FCY, stop-and-go, penalties, "crash on lane 3 → yellow" | **Web app** rules, using power events + crossings |
 | Act: cut a lane, limit all lanes to X % | **Control module → power board**, immediately or **at sysUs T**, through the same `sequence_manager` timeline. "Lights out" and "power on" share one T. |
 
+- **Link (rev 2026-12-15):** up to 3 power boards share J302's USART2 as a polled
+  multidrop bus (CMD broadcast, RSP open drain, no RTS/CTS). Address 0 = broadcast,
+  COBS + CRC. The control module enumerates the boards left to right over a CHAIN
+  line between them (like the lane chain) and broadcasts time beacons; contract
+  `power_protocol.h` (to be written). See `PowerModule/POWER_MODULE_NOTES.md`.
 - **No SYNC wire to the power board.** The control module fires power actions
   from its own sysUs alarm, so the UART latency (~100 µs at 115200) is the
   jitter. That is plenty for power switching.

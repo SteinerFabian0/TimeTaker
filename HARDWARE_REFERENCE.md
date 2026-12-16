@@ -301,7 +301,7 @@ the protocol is in `SYSTEM_ARCHITECTURE.md`.
 
 | Hook | Hardware present | Intended |
 |---|---|---|
-| J302 pins 1–5 | EXT_PWR_EN, EXT_PWR_FAULT, USART2, GND | **Power Module** (`PowerModule/`, started 2026-12-03): 2 lanes per board, 3 boards on a 2×6 ribbon bus. The master board feeds 5 V into control J1 and receives the controller hub (RS-485). It replaces the old transformers (one 24 V PSU), so the earlier isolation requirement no longer applies; see `PowerModule/POWER_MODULE_NOTES.md`. Per-lane current sense (deslot, false start, crash, position), per-lane voltage and current limit (red phase, stop-and-go, full course yellow). |
+| J302 pins 1–5 | EXT_PWR_EN, EXT_PWR_FAULT, USART2, GND | **Power Module** (`PowerModule/`, started 2026-12-03): 2 lanes per board, up to 3 identical boards plugged side by side on a 1×15 side bus (chain ID, same firmware). The leftmost (master) board's J401 pins 1-8 go to control J1 (5 V) + J302 pins 1-6 by female-female jumpers; it also receives the controller hub (RS-485). Polled multidrop UART: CMD broadcast, RSP open drain. It replaces the old transformers (one 24 V PSU), so the earlier isolation requirement no longer applies; see `PowerModule/POWER_MODULE_NOTES.md`. Per-lane current sense (deslot, false start, crash, position), per-lane voltage and current limit (red phase, stop-and-go, full course yellow). |
 | J302 pins 6–8 | UART4, GND | Arduino with HDMI (TV output without a laptop?) |
 | J303 | SPI2 + 2 CS + 3V3 | Spare (display, SD card, …) |
 | Lane SPI pads | SPI1 on test pads | Experiments (extra lights per lane) |

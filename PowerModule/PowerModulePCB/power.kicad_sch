@@ -9,7 +9,7 @@
 		(date "2026-12-04")
 		(rev "A")
 		(company "TimeTaker")
-		(comment 1 "5 V out to the control module (J1) and to the controller hub (RJ45).")
+		(comment 1 "5V_BUS (after D103) on the side bus: control module J1 and the hub port.")
 		(comment 2 "Master only: LMR36520 5 V / 2 A buck, LDL1117 3V3 for all three boards,")
 		(comment 3 "bulk caps and the VM sense divider.")
 		(comment 4 "Every board: 24 V input with blade fuse, TVS, reverse-polarity P-FET,")
@@ -3135,7 +3135,7 @@
 		)
 		(uuid "5c307d71-78d5-4400-91ba-7079b1502602")
 	)
-	(text "F103 -> hub (7 m cable at the seats): 0.2 A hold / 0.4 A trip.\nA shorted hub cable trips the PTC long before the buck limit,\nso the MCUs keep their 5 V.\nD103 -> control module J1, which sits on its USB VBUS. Our 5 V\narrives ~0.45 V low, so a plugged-in laptop takes over.\nNo fuse here: full 1.2 A for the control LDO. A PTC holding\n1.2 A trips only above the buck limit, so the buck protects it."
+	(text "D103 -> 5V_BUS (side bus pin 2): control module J1 via the master's J401\npins 1-2, and the hub port on whichever board carries it. J1 sits on the\ncontrol USB VBUS: our 5 V arrives ~0.45 V low, so a plugged-in laptop takes over\nand never gets back-fed. No fuse here: full 1.2 A for the control LDO.\nF103 (hub-port board only) -> hub (7 m cable at the seats): 0.2 A hold / 0.4 A trip,\nfed from 5V_BUS so the hub port can sit on any board."
 		(exclude_from_sim no)
 		(at 207.772 203.454 0)
 		(effects
@@ -3212,7 +3212,7 @@
 		)
 		(uuid "cae1b820-2dd5-4c69-925b-8f04675fc754")
 	)
-	(text "LDL1117S33R, same 1.2 A LDO as the control\nmodule. Feeds the 3V3 of all three power \nboards over the 2x6 bus (~0.15 A total)."
+	(text "LDL1117S33R, same 1.2 A LDO as the control\nmodule. Feeds the 3V3 of all three power \nboards over the 1x15 side bus (~0.15 A total)."
 		(exclude_from_sim no)
 		(at 290.068 204.216 0)
 		(effects
@@ -4181,6 +4181,29 @@
 		)
 		(uuid "edda38ad-7762-4342-bffc-5677b2cd2737")
 	)
+	(global_label "5V_BUS"
+		(shape bidirectional)
+		(at 223.52 160.02 90)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "2a91bdc2-273f-4d5e-8f0f-f207375a05a0")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 223.52 160.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
 	(global_label "VM_SNS"
 		(shape bidirectional)
 		(at 262.89 81.28 0)
@@ -4229,7 +4252,7 @@
 			)
 		)
 	)
-	(global_label "5V_CM"
+	(global_label "5V_BUS"
 		(shape bidirectional)
 		(at 248.92 171.45 270)
 		(fields_autoplaced yes)
@@ -5797,7 +5820,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
+		(property "Footprint" "PersonalLib:CUI_TB002-500-02BE"
 			(at 91.44 78.74 0)
 			(hide yes)
 			(show_name no)
@@ -5808,7 +5831,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.sameskydevices.com/product/resource/tb002-500.pdf"
 			(at 91.44 78.74 0)
 			(hide yes)
 			(show_name no)
@@ -5819,7 +5842,7 @@
 				)
 			)
 		)
-		(property "Description" "Generic screw terminal, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+		(property "Description" "Terminal block 2P, 5.0 mm, 15 A UL, 22-12 AWG, horizontal THT (Same Sky TB002-500-02BE)"
 			(at 91.44 78.74 0)
 			(hide yes)
 			(show_name no)
@@ -5830,7 +5853,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Phoenix Contact"
+		(property "Manufacturer" "Same Sky"
 			(at 91.44 78.74 0)
 			(hide yes)
 			(show_name no)
@@ -5841,7 +5864,7 @@
 				)
 			)
 		)
-		(property "MPN" "1715721"
+		(property "MPN" "TB002-500-02BE"
 			(at 91.44 78.74 0)
 			(hide yes)
 			(show_name no)
@@ -6154,85 +6177,6 @@
 	)
 	(symbol
 		(lib_id "power:+5V")
-		(at 223.52 160.02 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "6eaf50e5-338a-4fd4-b769-2666a908136f")
-		(property "Reference" "#PWR1040"
-			(at 223.52 160.02 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "5V"
-			(at 223.52 154.94 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" ""
-			(at 223.52 160.02 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 223.52 160.02 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"+5V\""
-			(at 223.52 160.02 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "be8b57b1-549b-431c-9b22-f92011bd6dd0")
-		)
-		(instances
-			(project "PowerModule"
-				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31/dc2d6076-2936-4e42-a763-b9c327fcd78a"
-					(reference "#PWR1040")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:+5V")
 		(at 294.64 166.37 0)
 		(unit 1)
 		(body_style 1)
@@ -6477,7 +6421,7 @@
 				)
 			)
 		)
-		(property "Populate" "MASTER board only"
+		(property "Populate" "HUB-port board only (exactly one board)"
 			(at 223.52 165.1 0)
 			(hide yes)
 			(show_name no)

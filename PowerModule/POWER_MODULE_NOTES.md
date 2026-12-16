@@ -1,6 +1,7 @@
 # Power Module — design notes
 
-Started 2026-12-03, revised 2026-12-04 (master board, controller hub, no AND gates or mux). KiCad project: `PowerModulePCB/PowerModule.kicad_pro`, from the
+Started 2026-12-03, revised 2026-12-04 (master board, controller hub, no AND gates or mux),
+rev 5 2026-12-15 (1×15 side bus, chain ID, control link on the master's J401), rev 6 2026-12-15 (MCU pins remapped to the PCB placement, NTC removed), rev 7 2026-12-16 (standalone jumper JP401 removed, 2×5 SWD header J2 added). KiCad project: `PowerModulePCB/PowerModule.kicad_pro`, from the
 `STM32C5` user template. The schematic is a first draft: every pin is netted
 with a short stub and a label, so the placement still needs tidying. ERC is clean
 and the netlist has been checked against each IC's datasheet pin table (see the end of this file).
@@ -10,8 +11,9 @@ below was decided again on the electrical merits.
 
 ## What the board does
 
-- **2 lanes per board, 3 boards for 6 lanes.** The boards are identical and the DIP
-  switch sets the ID: ID n drives lanes 2n+1 and 2n+2.
+- **2 lanes per board, up to 3 boards for 6 lanes.** The boards are identical and chain
+  side by side; the position in the chain sets the ID: board n (from the left) drives
+  lanes 2n-1 and 2n.
 - **The board is the "transformer".** The old controllers become **inputs only**. Firmware
   sets the lane voltage from the throttle position. This is what makes it possible to:
   - cut power until green, and do stop-and-go;
@@ -23,11 +25,13 @@ below was decided again on the electrical merits.
   B at half a lap), and each feed has its own shunt and amplifier.
 - **Throttles come from a separate controller hub PCB** at the seats (about 7 m away).
   It reads all six controllers and broadcasts throttle frames over RS-485.
-- **One board is the "master".** The PCBs are identical, but only the master gets these
-  populated (parts marked `Populate = MASTER board only`):
-  - 5 V buck + 3V3 LDO, whose 3V3 feeds all three boards over the board bus;
-  - 5 V and the UART/EN/FAULT link to the control module;
-  - the hub RJ45 with the RS-485 receiver.
+- **One board is the "master": the leftmost one.** The PCBs and the firmware are identical,
+  but only the master gets these populated (parts marked `Populate = MASTER board only`):
+  - 5 V buck + D103 + 3V3 LDO, whose 3V3 and 5V_BUS feed all boards over the side bus;
+  - the ESD parts and the RSP pull-up for the control link, which runs from its left
+    header J401 (pins 1-8) to the control module.
+- **The hub port (RJ45 + RS-485 receiver) goes on exactly one board**, normally the master
+  (`Populate = HUB-port board only`).
 
 ## Sheets
 
@@ -36,7 +40,7 @@ below was decided again on the electrical merits.
 | MCU | `stm32c542.kicad_sch` | Template MCU, decoupling per the new rule, pin labels |
 | Power | `power.kicad_sch` | 24 V in, fuse, TVS, reverse-polarity P-FET, bulk, VM sense; master only: 5 V buck, 3V3 LDO, 5 V to the control module and the hub |
 | Lane 1 / Lane 2 | `lane.kicad_sch` (**one file, two instances**) | DRV8874 buck, LC filter + damper, 2× shunt + INA186, TVS, terminals, test points |
-| Bus, links and IO | `io.kicad_sch` | 2×6 board bus in/out, control module headers, hub RJ45 + RS-485, DIP ID, LED, INA reference, NTC (no fan, removed 2026-12-04) |
+| Bus, links and IO | `io.kicad_sch` | 1×15 side bus in/out (J401 male left = control link on the master), hub RJ45 + RS-485, chain ID, LED, INA reference (no fan, removed 2026-12-04; no NTC, removed 2026-12-15) |
 
 A change to `lane.kicad_sch` applies to both lanes. Reference numbers: MCU 1–9,
 power 1xx, lane 1 2xx, lane 2 3xx, IO 4xx.
@@ -165,7 +169,7 @@ For a car between A and B:
 
 Yes, one per board.
 
-- Each board has 4 shunt amplifiers, VM, an NTC, 2 DACs, 4 PWM/IN lines,
+- Each board has 4 shunt amplifiers, VM, 2 DACs, 4 PWM/IN lines,
   2 fault lines and the ITRIP loop. All of it stays local. Only UARTs leave the board.
 - One master STM would have to send PWM and microvolt-level analog over cables to
   the other boards.
@@ -175,15 +179,18 @@ Yes, one per board.
 ### ADC budget (STM32C5, 48-pin)
 
 The C5 has **one ADC with only 8 external channels** on 48 pins: IN0–IN7. PB0/PB1
-duplicate IN6/IN7. The DAC outputs take PA4/PA5. With the mux gone this is all of it:
+duplicate IN6/IN7 (a pair must not both be analog). The DAC outputs take PA4/PA5. With the
+mux gone this is all of it (rev 6 order, see the pin map below):
 
 | Pin | Signal | Rate |
 |---|---|---|
-| PA0 / PA1 | L1 I_A / I_B | Fast, triggered from TIM1 at mid-PWM |
-| PA2 / PA3 | L2 I_A / I_B | Fast |
-| PA7 | VM_SNS | Fast (regeneration backstop) |
-| PA6 | NTC (between the drivers) | Slow (derating before the DRV's thermal shutdown) |
-| PA4 / PA5 | DAC → L1 / L2 VREF (ITRIP) | — |
+| PA0 (IN0) / PA2 (IN2) | L2 I_A / I_B | Fast, triggered from TIM8 TRGO at mid-PWM |
+| PA3 (IN3) / PA6 (IN6) | L1 I_A / I_B | Fast |
+| PA1 (IN1) | VM_SNS | Fast (regeneration backstop) |
+| PA4 / PA5 | DAC → L2 / L1 VREF (ITRIP) | — |
+
+IN7 (PA7) is free. The NTC was dropped on 2026-12-15 (user's call). The DRV8874's own
+thermal shutdown still reports through nFAULT.
 
 No longer measured (no channel left):
 
@@ -192,71 +199,191 @@ No longer measured (no channel left):
   there for checking it on the bench.
 - **INA_REF:** offsets are calibrated in coast instead.
 
-### MCU pin map (preliminary, to be checked in CubeMX2)
+### MCU pin map (rev 6, 2026-12-15, from the PCB placement)
 
-| Function | Pins |
-|---|---|
-| Lane control | IN2 (PWM) = PA9 TIM1_CH2 (L1), PA10 TIM1_CH3 (L2). IN1 = PA8 (L1), PA11 (L2) |
-| Sleep | **nSLEEP = PB12 (L1), PB13 (L2), driven directly** (no AND gate) |
-| Faults | nFAULT PB4 / PB9. LINK_EN in PB14, LINK_FAULT out (open drain) PB15 |
-| Control link | USART1: TX PB6 (open drain), RX PB7 |
-| Hub link | USART2: **RX PA12 = BUS_THR** (throttle frames, every board), TX PB10 = HUB_TX (master, future seat lights) |
-| Board ID | PC13, PC14, PE2 |
-| Misc | LED PB2. SWO PB3. PB5 and PA15 are spare (the fan was removed) |
-| Spare | PB0, PB1 (they share ADC channels: digital use only), PB8, PC15, PH0, PH1 |
+U1 sits in the middle of the board, turned so the QFN is a diamond: pins 1-12 face up-right,
+13-24 up-left, 25-36 down-left, 37-48 down-right. The ADC pins (PA0-PA7, pins 10-17) sit
+around the top corner, towards the lanes. The pins were reassigned so that the routing
+follows the placement.
 
-### Board bus, control link and hub link
+| Pin | Port | Signal | Function |
+|---|---|---|---|
+| 10 | PA0 | L2_ISNS_A | ADC IN0. Comes in from the right, over C8 |
+| 11 | PA1 | VM_SNS | ADC IN1. Place R102/R103/C103 between L2_B and U301, tap 24 V at U301's VM caps on F.Cu |
+| 12 | PA2 | L2_ISNS_B | ADC IN2. Straight up |
+| 13 | PA3 | L1_ISNS_A | ADC IN3. Straight up |
+| 14 | PA4 | L2_VREF | DAC1_OUT1. Via at the pin, B.Cu to the via at U301.5 |
+| 15 | PA5 | L1_VREF | DAC1_OUT2. Via at the pin, B.Cu to the via at U201.5 |
+| 16 | PA6 | L1_ISNS_B | ADC IN6. Comes in from the left, under U201's control vias and over C1 |
+| 18 | PB0 | L1_nFAULT | Input, EXTI0 (R202 pull-up) |
+| 19 | PB1 | L1_nSLEEP | Output. Low/floating at reset, so the DRV pull-down keeps the lane asleep |
+| 20 | PB2 | L1_IN2 | PWM, **TIM8_CH4N** (AF3) |
+| 21 | PB10 | L1_IN1 | Output |
+| 25 | PB12 | LINK_EN | Input, EXTI12 |
+| 26 | PB13 | BUS_FAULT | Open-drain output |
+| 27 | PB14 | BUS_RSP | USART1_TX (**AF4**), open drain |
+| 28 | PB15 | BUS_CMD | USART1_RX (**AF4**) |
+| 29 | PA8 | LED_STATUS | TIM1_CH1 available for dimming |
+| 30 | PA9 | CHAIN_IN | Input, 10 k pull-up R415 |
+| 31 | PA10 | CHAIN_OUT | Output |
+| 32 | PA11 | BUS_SPARE | TIM1_CH4 / EXTI11, ready for a SYNC wire |
+| 33 | PA12 | BUS_THR | USART2_RX (AF4), as before |
+| 40 | PB4 | L2_nFAULT | Input, EXTI4. NJTRST pull-up at reset is harmless here (external pull-up anyway) |
+| 41 | PB5 | L2_IN2 | PWM, **TIM8_CH3** (AF13) |
+| 42 | PB6 | L2_IN1 | Output |
+| 43 | PB7 | L2_nSLEEP | Output, floating at reset |
+| fixed | | NRST 7, SWDIO 34, SWCLK 37, SWO 39 (PB3), BOOT0 44 | Template. To J1 (Tag-Connect) and J2 (2×5 header) |
+| spare | | PE2, PC13, PC14, PC15, PH0, PH1 (1-6), PA7 (17), PA15 (38), PB8 (45), PB9 (46) | NC flags |
 
-**Board-to-board bus.** Each board has a 2×6 IDC box header IN and OUT, bussed pin to
-pin and joined by short ribbons:
+**Debug (added 2026-12-16).** Two SWD connectors carry the same nets: J1 Tag-Connect
+TC2030-NL on every board, and J2, an ARM Cortex 10-pin 2×5 1.27 mm THT header, populated on
+the master only. J2 is for debugging with a probe cable plugged in all the time. Once the firmware
+works, the other two boards are flashed through J1. SWD + SWO + NRST only, no JTAG (J2 pin 8
+TDI no-connect, pin 7 key). ERC flags SWCLK as output-to-output (J1 pin 4 and J2 pin 4): that is
+expected, exclude it in ERC.
 
-| Pins | Signal |
-|---|---|
-| 1, 2 | 3V3 (from the master's LDO) |
-| 3, 5, 7, 9, 12 | GND |
-| 4 | CMD |
-| 6 | RSP |
-| 8 | THR |
-| 10 | EN |
-| 11 | FAULT |
+**Routing intent:**
 
-Each board keeps its own 24 V input (star wiring from the PSU), so only logic crosses
-the ribbon.
+- **F.Cu top corner = analog only, no vias.** The counter-clockwise pin order
+  (L2_A, VM, L2_B, L1_A, L1_B) is the left-right order of their sources, so none of them cross.
+  Their neighbours are quiet too: VDDA, the DAC pins and NC PA7. The PWM pins sit 4+ pins away.
+- **Lane control (IN1, IN2, nSLEEP, nFAULT) and VREF go on B.Cu.** L1_ISNS_B and L2_ISNS_A
+  run down the outer edges and come in under the DRV control stubs, so any F.Cu control
+  line would cross them. The lane template already ends the stubs at via spots, so each
+  control line gets one via at the DRV, runs on B.Cu under the analog fan, and comes up
+  next to its pin: L1 at pins 18-21 (the pocket between L1_B and C1; keep vias 1 mm off
+  L1_B), L2 at pins 40-43. L1's pin order follows the U201 pin order (nFAULT, nSLEEP, IN2,
+  IN1) with no crossing. L2's stub vias line up along the direction of travel, so any order fans out.
+- **Both lane PWMs are on TIM8** (CH4N and CH3), so a single timer runs both lanes in phase
+  and TIM8_TRGO/TRGO2 triggers the ADC. CH4N is used on its own as the output. If that
+  causes trouble, the fallback is PB10 = TIM8_CH1 for L1_IN2 (swap L1_IN1/IN2 at
+  pins 20/21, one crossing).
+- **Side bus = SW side, in J401 order** (LINK_EN, FAULT, RSP, CMD from top to bottom), so the
+  fan to the left edge doesn't cross. The bussed lines still have to reach J402 as well.
+  That needs one layer change per tap (e.g. a B.Cu "highway" under the MCU, with an F.Cu
+  drop and a via onto each row). CHAIN_IN and CHAIN_OUT share row 13: the CHAIN_IN tap
+  (pin 30) is left of the CHAIN_OUT tap (pin 31).
+- **Fixed pins:** NRST (pin 7) is on the top-right side, but its parts are at the bottom.
+  Pins 1-6 and 45-46 are left free, so it can hug the right corner on F.Cu down to the
+  SE side. It can't get past the power input without a via. BOOT0's R1/TP1 can move next
+  to pin 44: nothing needs them at the bottom.
+- **EXTI lines** are all different: 0 (L1_nFAULT), 4 (L2_nFAULT), 9 (CHAIN_IN), 11 (SPARE),
+  12 (LINK_EN).
 
-**Control module (master board).** J403 is a 1×8 header wired 1:1 to control module
-J302:
+### Side bus, control link and hub link (rev 5, 2026-12-15)
 
-| J403 pin | Signal |
-|---|---|
-| 1 | EN |
-| 2 | FAULT |
-| 3 | GND |
-| 4 | RSP → control RX |
-| 5 | CMD ← control TX |
-| 6 | GND |
-| 7, 8 | Not connected |
+**Topology: a daisy chain of identical boards.** The 2×6 IDC ribbons are gone. Every board
+has two flat-laid 1×15 headers (`PinHeaderSMD_Side` library, SMD tails on top-side pads):
 
-J404 (1×2) goes to the control module's **J1**: pin 1 GND, pin 2 VBUS_F (after its PTC,
-into its LDL1117). So the control module runs from the power module with no USB at
-all, and the laptop pairs over BLE.
+- **J401 = male, left edge** (`PinHeader_1x15_..._EdgeLeft`): bus in.
+- **J402 = female, right edge** (`PinSocket_1x15_..._EdgeRight`): bus out.
+- Pin k on J402 mates pin k on the next board's J401, so the boards plug straight into
+  each other with no cable. Both parts have the pin centre 0.32 mm above the top copper,
+  and the board edges end up about 11 mm apart (8.5 mm socket + 2.54 mm header body).
+- The solder joints are SMD only, so every board is screwed to the base plate: plug the
+  chain together first, then tighten. The headers carry signals, not the boards.
+- **The master is the leftmost board** (you start with one board = 2 lanes and add boards
+  to the right). Its J401 is unmated by another board and doubles as the control link.
+- The last board's J402 socket is open, which is safe (recessed contacts).
 
-- **Laptop plugged in as well:** J1 is wired straight to the control module's USB VBUS.
-  D103 (Schottky) makes our 5 V arrive about 0.45 V lower, so the laptop's 5 V takes over
-  and neither side back-feeds the other.
+| Pin | Signal | Notes |
+|---|---|---|
+| 1 | GND | |
+| 2 | 5V_BUS | Master buck after D103. Feeds control J1 and the hub port |
+| 3 | EN | Control → all boards (BUS_EN → R405 1k → LINK_EN, PB12) |
+| 4 | FAULT | All boards → control, open drain, wired-OR (PB13) |
+| 5 | GND | |
+| 6 | RSP | All boards → control, open-drain USART1 TX (PB14) |
+| 7 | CMD | Control → all boards, USART1 RX (PB15) |
+| 8 | GND | |
+| 9, 10 | 3V3 | Master LDO, two pins for redundancy (~50 mA per board) |
+| 11 | GND | |
+| 12 | THR | Hub RS-485 receiver output → every board's USART2 RX (PA12) |
+| 13 | CHAIN | **Not bussed:** J401.13 = CHAIN_IN (PA9, 10 k pull-up R415), J402.13 = CHAIN_OUT (PA10) |
+| 14 | SPARE | Bussed, to PA11. Reserved (e.g. a SYNC wire later) |
+| 15 | GND | |
+
+- **24 V never crosses.** Each board keeps its own input and fuse (star from the PSU).
+- **GND carries some motor return current.** The header GND runs in parallel with the PSU
+  leads, so a share of a busy board's return flows through the neighbour's lead. Worst case
+  a few amps over 5 GND pins (3 A each); the tens of mV offset don't matter to UART logic,
+  and every INA186 is read by its own board's ADC. Keep the PSU leads equal.
+- **5V only needs one pin:** control LDO max 1.2 A + hub 0.2 A, against a 3 A pin.
+
+**Control module link = the master's J401, pins 1-8.** Female-female Dupont jumpers (the
+control module has male pins), straight across with no crossing:
+
+| J401 pin | Signal | Control module |
+|---|---|---|
+| 1 | GND | J1 pin 1 |
+| 2 | 5V_BUS | J1 pin 2 (VBUS_F, after its PTC, into its LDL1117) |
+| 3 | EN | J302-1 EXT_PWR_EN (PA5) |
+| 4 | FAULT | J302-2 EXT_PWR_FAULT (PA4) |
+| 5 | GND | J302-3 |
+| 6 | RSP | J302-4 UART2_RX (PA3) |
+| 7 | CMD | J302-5 UART2_TX (PA2) |
+| 8 | GND | J302-6 |
+| 9-15 | — | Leave unwired. CHAIN_IN (13) must stay open on the master |
+
+Crimp a 1×2 housing for pins 1-2 and a 1×6 for pins 3-8: they cannot land on 9-15.
+J302 pins 7-8 stay free for the Arduino display. J403 and J404 are gone.
+
+So the control module runs from the power module with no USB at all, and the laptop pairs
+over BLE.
+
+- **D103 stays (decided 2026-12-15).** J1 sits directly on the control module's USB VBUS
+  (no diode there). Without D103: laptop plugged in with 24 V off back-feeds our buck
+  output, through its high-side body diode into the master's 24 V bulk caps, and powers all
+  power-board MCUs from USB; 24 V on with the laptop off puts 5 V on the laptop's VBUS.
+  With D103 between the buck and 5V_BUS, a laptop can only reach the hub (through F103),
+  never the buck, the LDO or the 3V3 bus. It drops ~0.35 V at real load; the control LDO
+  still has 1 V headroom. The proper fix (a power-path switch such as TPS2116) belongs on
+  a future control-module revision.
 - **No fuse in this feed (rev 3, 2026-12-04).** The control module's LDL1117 can draw
   1.2 A (lanes, plus anything added to its 3V3 later), and the feed has to pass that.
   A PTC that holds 1.2 A trips at about 2.4 A, which is above the buck's own current
   limit (2.4 A min, 3 A typ), so it could never trip first. The buck's limit protects
-  this short cable; a short here stops the race either way. The old 0.75 A PTC (F102)
-  is gone.
+  this short cable; a short here stops the race either way.
 
-The link itself:
+**What EN and FAULT are for.** They are the hardware safety path next to the UART, so
+safety never depends on parsing a frame.
 
-- TTL UART, multidrop. CMD runs from the control module to all boards. RSP is the
-  open-drain USART TX of every board, with a 10 k pull-up per board.
-- 100 Ω series resistors and ESD sit on the lines that leave the boards.
-- No galvanic isolation: one PSU feeds everything, so the link GND is the only ground
-  between the boxes. The old transformers that made isolation necessary are gone.
+- EN = "lane power allowed". 100 k pull-down per board, so a missing cable or a control
+  module in reset reads "off". It is the physical interlock for the red phase, abort and
+  link loss, and works even if the UART firmware is stuck on either side.
+- FAULT = any board pulls it low on a hardware fault (DRV nFAULT, overtemperature, regen
+  overvoltage, 24 V missing). On the control module it is a priority-0 EXTI: all lanes off
+  and an event, without waiting for a poll. 10 k pull-up per board.
+
+**Protection.** No series resistors on the bus (the C5 pins are fine inside the box). The
+lines that leave the box on the master's J401 (EN, FAULT, RSP, CMD, 5V_BUS) get
+TPD1E10B06DPYR (0402-size DPY, the Yuhka part), D401-D404 + D406, master only.
+
+**The link protocol: polled multidrop UART (USART1 here, USART2 on the control module).**
+
+- CMD: one driver (control TX), every board listens.
+- RSP: open-drain TX on every board, **one 1 k pull-up (R404) on the master only**, so the
+  edge rate doesn't depend on the number of boards. 1 k is good for 460800 baud.
+- No RTS/CTS: every side receives by DMA into a ring buffer with an idle-line interrupt.
+  Collisions are prevented by the protocol: the control module polls ("board n, report")
+  and only the addressed board answers inside a fixed window.
+- Frames: address byte (0 = broadcast), COBS, CRC, like the host protocol. Broadcasts:
+  time beacon (50-100 Hz, boards timestamp the first byte, ~10 µs), "limit all lanes to
+  X %", "act at sysUs T". About 50 kbit/s of events + 50 Hz telemetry for 6 lanes,
+  so 460800 gives ~10× headroom. Contract to be written as `power_protocol.h`.
+- The boards never talk to each other: throttles reach them on THR, order comes from CHAIN.
+- No SYNC wire, no I3C: the control module's I3C is the lane bus and J302 carries UART
+  only; time beacons are accurate enough for 1 ms event stamps.
+
+**Chain ID (replaces the DIP switch SW401).** Same firmware on every board.
+
+1. The control module broadcasts "drop your ID, drive CHAIN_OUT low".
+2. Only the leftmost board reads CHAIN_IN high (open, R415 pull-up).
+3. "Board with CHAIN_IN high and no ID: take ID n" → it answers, raises CHAIN_OUT.
+4. Repeat until nobody answers = number of boards.
+
+Board n drives lanes 2n-1 and 2n, from controllers 2n-1 and 2n in the hub frames (which
+carry all six). Until it has an ID a board drives nothing.
 
 **No AND gates (decided 2026-12-04).**
 
@@ -266,21 +393,27 @@ The link itself:
   The worst case is a car at full speed into the first corner, at 24 V SELV.
 - Firmware therefore must gate every lane on LINK_EN, and run a watchdog plus a link
   timeout (no CMD or THR frames → coast).
-- LINK_EN keeps its 100 k pull-down, so an unplugged cable reads as "off". JP1 =
-  standalone (bench) mode.
+- LINK_EN keeps its 100 k pull-down, so an unplugged cable reads as "off". There is no
+  standalone jumper (JP401 removed 2026-12-16): a fitted jumper would drive BUS_EN high for the
+  whole chain through R405 and fight the control module's "off". Bench tests always use a
+  control module.
 
-**Controller hub (master board).** J405 is an RJ45 for a 7 m Cat5 patch cable:
+**Controller hub port (exactly one board, normally the master).** J405 is an RJ45 for a 7 m Cat5
+patch cable. THR and 5V_BUS are on the side bus, so J405, U401, R409, R410, C401 and F103
+(`Populate = HUB-port board only`) can go on any one board. **Never two U401:** its output
+drives THR all the time.
+
 
 | Pair | Use |
 |---|---|
 | 1–2 | Throttle frames, hub → power, RS-485 |
-| 3–6 | Power → hub, reserved for seat lights (U402 driver DNP) |
-| 4–5, 7–8 | 5 V + GND to power the hub, through PTC F103 (0.2 A) |
+| 3–6 | Unused, not connected on either end (the link is one-way, decided 2026-12-15) |
+| 4–5, 7–8 | 5 V + GND to power the hub, from 5V_BUS through PTC F103 (0.2 A) |
 
 - **U401 THVD1450:** ±18 kV IEC ESD and internal open/short/idle failsafe, so the
   line needs no bias resistors, only R409 = 120 Ω termination.
-- Its output drives BUS_THR to every board's USART2_RX, so one receiver serves all
-  three boards.
+- Its output drives BUS_THR to every board's USART2_RX over the side bus, so one
+  receiver serves all boards.
 - **Why RS-485 and not TTL:** 7 m between boxes, ground offset, people touching the
   controllers.
 - **Why not Ethernet:** a PHY, magnetics and a network stack to move 70 kbit/s.
@@ -291,7 +424,7 @@ The link itself:
 
 | Part | Choice and reason |
 |---|---|
-| Connector | Phoenix MKDS screw terminal, 13.5 A. The PSU is wired in a star from a distribution block, with no pass-through between boards. |
+| Connector | Same Sky TB002-500-02BE screw terminal, 15 A (UL), 22-12 AWG (same part as the track terminals). The PSU is wired in a star from a distribution block, with no pass-through between boards. |
 | Fuse | **10 A mini blade (ATM, Keystone 3568 holder): replaceable, not a PTC.** A board peaks at 2 × 4 A. A PTC this big is a large part with a hold current that sags when warm, trips slowly, and drops more voltage. A blade fuse is cheap, clears fast, and spares are sold at any petrol station. |
 | Reverse polarity | **Q1 P-FET** (IPD50P04P4L-11, −40 V, 11 mΩ). D2 (12 V zener) + R1 hold Vgs at −12 V; the FET's limit is −16 V. |
 | TVS | **D101 SMBJ24CA, bidirectional, before Q101.** Rev 3: the user moved it next to the screw terminal, ahead of F101 (see open item on its position). A reversed supply never forward-biases it, so Q1 blocks the reversal and the fuse does not have to blow. It clamps at 38.9 V at Ipp, under the DRV's 40 V absolute maximum. |
@@ -356,7 +489,7 @@ VM_SNS = VM / 11 on PA7 costs three parts and gives the firmware three things:
 
 - Capacitors carry their rating in a separate, visible **Voltage** field, under the value.
 - Power nets are named **24V, 5V, 3V3** (no "+", no DVDD: there is no analog domain).
-- Net classes colour the wires: **GND black, supplies red** (24V, 5V, 3V3, 5V_CM, 5V_HUB,
+- Net classes colour the wires: **GND black, supplies red** (24V, 5V, 3V3, 5V_BUS, 5V_HUB,
   VIN_RAW, VIN_F).
 - Real wires, left-to-right signal flow, one dashed box per function group with a title
   and a short note; title block with a 4-line sheet description.
@@ -376,14 +509,15 @@ VM_SNS = VM / 11 on PA7 costs three parts and gives the firmware three things:
      Does any pair short when released (a brake contact)?
    - That decides how to read it, and whether the "drives like today" mode brakes or
      coasts on release.
-2. **CubeMX2 check of the pin map.** Use the `stm32c542-ioc2` skill once the
-   schematic is final.
+2. **CubeMX2 check of the pin map** (rev 6: TIM8 CH4N + CH3 for the lanes, USART1 on
+   PB14/PB15 AF4). Use the `stm32c542-ioc2` skill once the schematic is final.
 3. **PCB:** 100 × 100 mm, 4-layer.
    - Run "Update PCB from schematic": the template PCB still holds C3/C5/C7.
    - Place L201/L301 (AMDLA1306S, 13.5 × 12.6 mm, PersonalLib:L_Abracon_AMDLA1306S)
      and the hybrid cap close to each DRV.
    - Keep the shunt Kelvin pairs short.
-   - Put the IDC IN/OUT headers on opposite edges so the boards chain side by side.
+   - J401 (male) on the left edge, J402 (female) on the right edge, at the same height,
+     origin on Edge.Cuts. Mounting holes at a fixed pitch so the chain lines up.
 4. **Before ordering**, check on Mouser:
    - case sizes of EEE-FK1H470P / EEE-FK1H221P;
    - the XAL6060-103 Isat (needs > 3.6 A, the buck's max current limit);
@@ -394,7 +528,7 @@ VM_SNS = VM / 11 on PA7 costs three parts and gives the firmware three things:
    that fails short (wrong PSU, long overvoltage) shorts the PSU with no fuse to clear
    it. Fuse first, then the TVS, is the usual order. Not decided.
 6. **Control module side:**
-   - a cable from J403/J404 to J302/J1;
+   - Dupont jumpers from the master's J401 pins 1-8 to J1 + J302 (1×2 and 1×6 housings);
    - a `power_link` node class;
    - time beacons over UART so power-board samples line up with lap crossings;
    - the reflexes in SYSTEM_ARCHITECTURE §12.2.
@@ -412,18 +546,17 @@ VM_SNS = VM / 11 on PA7 costs three parts and gives the firmware three things:
 | C209/C309 | 47 µF 50 V electrolytic (damper) | Panasonic EEE-FK1H470P (check size) |
 | R204/R304 | 1.0 Ω 1206 (damper) | — |
 | D201/202/301/302 | TVS 24 V bidirectional, SMA | Littelfuse SMAJ24CA |
-| J201/J301 | Track terminal 4-pole 5.08 | Phoenix 1715747 |
+| J201/J301, J202/J302 | Track terminals, 2-pole 5.0 mm each: J201 = A+ (FEED_A) / A- (RET), J202 = B+ (FEED_B) / B- (RET) | Same Sky TB002-500-02BE (PersonalLib:CUI_TB002-500-02BE) |
 | TP201–203/301–303 | Test points | — |
 | Q101 | P-FET reverse protection | Infineon IPD50P04P4L11ATMA2 |
 | D101 | TVS SMB bidirectional | Littelfuse SMBJ24CA |
 | D102 | Zener 12 V SOD-123 | onsemi MMSZ5242BT1G |
 | C101 | 220 µF 50 V | Panasonic EEE-FK1H221P (check size) |
-| J101 | Power terminal 2-pole 5.08 | Phoenix 1715721 |
+| J101 | Power terminal 2-pole 5.0 mm | Same Sky TB002-500-02BE (PersonalLib:CUI_TB002-500-02BE) |
 | F101 + fuse | Mini blade holder + 10 A ATM fuse | Keystone 3568 + Littelfuse 0297010.WXNV |
-| J401/J402 | 2×6 IDC box header (bus in/out) | Amphenol T821112A1S100CEU (or any 2×6 shrouded) |
-| D401–404 | ESD | onsemi ESD9B5.0ST5G |
-| SW401 | DIP 3 | CTS 219-3MST |
-| TH401 | NTC 10 k 0603 | Murata NCP18XH103F03RB |
+| J401 | 1×15 straight male header 2.54 mm, laid flat (left edge) | any 1×15 straight pin header |
+| J402 | 1×15 straight female socket 2.54 mm, laid flat (right edge) | any 1×15 straight socket, 8.5 mm body |
+| R415 | 10 k 0402 (CHAIN_IN pull-up) | — |
 | MCU sheet | As the template; C1/C8 2.2 µF | Murata GRM155R61A225KE95D |
 | **Master board only** | | |
 | U101 | 5 V buck, 2 A | TI LMR36520ADDAR |
@@ -433,9 +566,12 @@ VM_SNS = VM / 11 on PA7 costs three parts and gives the firmware three things:
 | U102 | 3V3 LDO | ST LDL1117S33R |
 | D103 | Schottky 40 V 3 A | Nexperia PMEG4030ER |
 | F103 | PTC 0.2 A hold (hub feed) | Bourns MF-NSMF020-2 |
-| J403 / J404 | 1×8 / 1×2 pin header (to control J302 / J1) | — |
-| J405 | RJ45 (to the hub) | Amphenol 54602-908LF |
-| U401 (U402 DNP) | RS-485 receiver (driver) | TI THVD1450DR |
+| D401–404, D406 | ESD 5.5 V bidirectional, 0402 (DPY) | TI TPD1E10B06DPYR |
+| R404 | 1 k 0402 (RSP pull-up) | — |
+| J2 | 2×5 1.27 mm THT male header, ARM Cortex 10-pin SWD (debug) | any 2×5 1.27 mm THT pin header; check the pin pitch and pad size against the chosen part |
+| **Hub-port board only** | | |
+| J405 | RJ45 (to the hub), unshielded, tab down | Adam Tech MTJ-889X1 (PersonalLib:RJ45_AdamTech_MTJ-889X1_Horizontal) |
+| U401 | RS-485 receiver | TI THVD1450DR |
 | R409 | 120 Ω 0603 termination | — |
 
 ## Pin check (netlist vs datasheet, 2026-12-03)
