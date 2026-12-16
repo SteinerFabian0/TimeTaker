@@ -1,7 +1,7 @@
 # Power Module — design notes
 
 Started 2026-12-03, revised 2026-12-04 (master board, controller hub, no AND gates or mux),
-rev 5 2026-12-15 (1×15 side bus, chain ID, control link on the master's J401), rev 6 2026-12-15 (MCU pins remapped to the PCB placement, NTC removed), rev 7 2026-12-16 (standalone jumper JP401 removed, 2×5 SWD header J2 added). KiCad project: `PowerModulePCB/PowerModule.kicad_pro`, from the
+rev 5 2026-12-15 (1×15 side bus, chain ID, control link on the master's J401), rev 6 2026-12-15 (MCU pins remapped to the PCB placement, NTC removed), rev 7 2026-12-16 (standalone jumper JP401 removed, 2×5 SWD header J2 added, IPROPI caps 1 nF, INA REF 0.99 V). KiCad project: `PowerModulePCB/PowerModule.kicad_pro`, from the
 `STM32C5` user template. The schematic is a first draft: every pin is netted
 with a short stub and a label, so the placement still needs tidying. ERC is clean
 and the netlist has been checked against each IC's datasheet pin table (see the end of this file).
@@ -78,7 +78,8 @@ cool and leaves the limiting to ITRIP. Also from the datasheet: VM is 4.5–37 V
   zero during drive and the hardware limit would do nothing.
 - **ITRIP = V_VREF / (1.8 kΩ × 450 µA/A) = 1.23 A/V.** VREF comes from the DAC (PA4,
   PA5), so the limit is programmable per lane from 0 to 4.0 A. Default about 3 A.
-  **Firmware caps ITRIP at 3.5 A** (rev 4): the 47 µH inductor is sized for that peak.
+  **Firmware caps ITRIP at 3.0 A** (rev 7; was 3.5 A): the INA range now ends at +3.0 A, and the
+  47 µH inductor is sized for this peak with margin.
 - **IMODE: R3 = 0 Ω** gives fixed off-time with auto retry, and works up to 100 % duty.
   20 kΩ gives cycle-by-cycle, where nFAULT pulses mark chopping. That needs a PWM
   edge every period.
@@ -92,7 +93,7 @@ cool and leaves the limiting to ITRIP. Also from the datasheet: VM is 4.5–37 V
     Isat 6.8 A at -30 %, Irms 5.7 A at +40 °C, DCR 67 mΩ max, 13.5 × 12.6 × 6.2 mm,
     rated 100 kHz–2 MHz). Ripple ΔI = 24 × 0.25 / (47 µH × 100 kHz) = **1.28 A pp**
     worst case (50 % duty).
-  - Peak current is ITRIP + 0.64 A ≈ 4.1 A at the 3.5 A firmware cap, under Isat.
+  - Peak current is ITRIP + 0.64 A ≈ 3.6 A at the 3.0 A firmware cap, under Isat.
     A saturated coil in a hard short is harmless: it then behaves like a short at the
     DRV output, which its own OCP (6 A min) is built for.
   - Irms: running is about 1–1.5 A, and firmware cuts a stall within about a second,
@@ -106,7 +107,7 @@ cool and leaves the limiting to ITRIP. Also from the datasheet: VM is 4.5–37 V
   100 kHz (estimate from the 150 ns rise/fall). At a 3 A stall it is
   about 2.9 W, which is only acceptable for seconds, so
   firmware must cut a stalled lane. Put thermal vias under the pad (the PersonalLib
-  footprint already has them). TH1 sits between the two drivers.
+  footprint already has them).
 
 ### Current sensing: no TIA. A shunt and a current-sense amplifier
 
@@ -122,8 +123,8 @@ shunt and a current-sense amplifier.
   - REF pin for bidirectional sensing.
 
   The INA181 is limited to 26 V CM, too close to the bus.
-- **Shunt: 15 mΩ, 1 W, 2512.** With G = 50 that is 0.75 V/A. **REF = 0.30 V**, so the
-  range is −0.4 A to +3.9 A, with 1 LSB ≈ 1.1 mA. At 4 A the shunt dissipates
+- **Shunt: 15 mΩ, 1 W, 2512.** With G = 50 that is 0.75 V/A. **REF = 0.99 V** (rev 7, R412 1 k /
+  R413 430 Ω; was 0.30 V), so the range is −1.3 A to +3.0 A, with 1 LSB ≈ 1.1 mA. At 4 A the shunt dissipates
   0.24 W and drops 60 mV.
 - **Negative current is regeneration**: the car runs faster than the set voltage, the
   buck runs backwards and pumps the 24 V bus. Firmware response: switch the lane to
@@ -144,7 +145,8 @@ shunt and a current-sense amplifier.
 - **Released throttle** is not a crash: the firmware itself set the lane to coast.
   This only works because the controllers are inputs.
 - **Stuck car:** stall current with no lap progress.
-- The DRV nFAULT (OCP or thermal) and the chopping flag go to EXTI.
+- The DRV nFAULT (OCP, thermal, UVLO) goes to EXTI. In fixed off-time mode (IMODE = GND)
+  nFAULT does **not** flag ITRIP chopping; only cycle-by-cycle mode does.
 
 ### Position from two feeds
 
@@ -195,7 +197,7 @@ thermal shutdown still reports through nFAULT.
 No longer measured (no channel left):
 
 - **Lane voltage:** VOUT ≈ duty × VM − I × 0.2 Ω, and VM is measured.
-- **IPROPI:** the DRV still uses it for ITRIP. The shunts measure the current, and TP1 is
+- **IPROPI:** the DRV still uses it for ITRIP. The shunts measure the current, and TP201/TP301 are
   there for checking it on the bench.
 - **INA_REF:** offsets are calibrated in coast instead.
 
@@ -233,7 +235,8 @@ follows the placement.
 | 42 | PB6 | L2_IN1 | Output |
 | 43 | PB7 | L2_nSLEEP | Output, floating at reset |
 | fixed | | NRST 7, SWDIO 34, SWCLK 37, SWO 39 (PB3), BOOT0 44 | Template. To J1 (Tag-Connect) and J2 (2×5 header) |
-| spare | | PE2, PC13, PC14, PC15, PH0, PH1 (1-6), PA7 (17), PA15 (38), PB8 (45), PB9 (46) | NC flags |
+| 2-5 | PC13, PC14, PC15, PH0 | TP2-TP5 | Spare GPIO brought out to 2 mm solder pads (added 2026-12-16). PE2 (pin 1) left out: GPIO + LPTIM1_IN2 + TRACECLK only, no timer output or comms |
+| spare | | PE2 (1), PH1 (6), PA7 (17), PA15 (38), PB8 (45), PB9 (46) | NC flags |
 
 **Debug (added 2026-12-16).** Two SWD connectors carry the same nets: J1 Tag-Connect
 TC2030-NL on every board, and J2, an ARM Cortex 10-pin 2×5 1.27 mm THT header, populated on
@@ -476,7 +479,7 @@ in the template and here. The original template sheet is backed up at
 
 ### 24 V sense (VM_SNS): kept
 
-VM_SNS = VM / 11 on PA7 costs three parts and gives the firmware three things:
+VM_SNS = VM / 11 on PA1 costs three parts and gives the firmware three things:
 
 - **"No 24 V / fuse blown" per board.** The slave boards' MCUs run from the bus 3V3, so
   they keep running when their own PSU is off or F101 is blown. Without VM_SNS that
@@ -495,9 +498,97 @@ VM_SNS = VM / 11 on PA7 costs three parts and gives the firmware three things:
   and a short note; title block with a 4-line sheet description.
 - The schematic files in the repo are the source now: the generator scripts are retired.
 
+## Review 2026-12-16 (datasheet pass)
+
+Checked against: ST's STM32C5 DFP pin database (`STM32C5(3-4)2C(B-C)Ux_pinout.json` +
+`D44F_peripherals.json`), TI SLVSF66A (DRV8874), SBOS318B (INA186), SNVSBF0C (LMR36520).
+LDL1117, THVD1450 and Q101 were checked on 2026-12-03/04 and not re-read this time.
+
+**MCU map: confirmed.** Every pin number matches the UFQFPN48 bonding, and every function
+exists on its pin: ADC1 IN0/1/2/3/6, DAC1_OUT1/OUT2 on PA4/PA5, TIM8_CH3 PB5 (AF13),
+TIM8_CH4N PB2 (AF3), USART1 TX/RX PB14/PB15 (AF4), USART2_RX PA12 (AF4), TIM1_CH1 PA8 (AF1),
+TRACESWO PB3. TIM8_TRGO and TRGO2 are regular and injected ADC triggers.
+
+**Buck: matches TI Table 8-1 (5 V, 400 kHz)** for L, COUT, RFBT/RFBB, CBOOT, VCC, EN and PG.
+VOUT = 1.0 V × (1 + 100/24.9) = 5.02 V. L = 10 µH > LMIN = 0.42 × 5 / 400 k = 5.3 µH.
+Ripple 0.99 A pp at 24 V in (the datasheet's own example picks 10 µH too). tON = 520 ns at
+24 V, well above the 92 ns minimum; works from about 6 V in.
+- TI lists CIN as 2 × 4.7 µF **effective** + 220 nF, for the full 2 A. One 10 µF 50 V 1210 keeps
+  about 4-5 µF at 24 V. **Not added (decided 2026-12-16):** real load is about 0.5 A (input RMS
+  ≈ 0.2 A), and the board's 24 V rail carries 220 µF + 10 µF bulk. Keep C104/C105 tight at VIN.
+
+**DRV8874: pins, PMODE (high = PWM), IMODE (GND = fixed off-time, auto retry), CVCP 100 nF 16 V
+to VM, CFLY 22 nF 50 V, nFAULT pull-up, VREF range (0-3.6 V) all match.** Current path: VM →
+OUT1 HS → L → VF → shunts A/B → + rails → car → − rails → RET → OUT2 LS → PGND. IPROPI counts
+drain-to-source LS current only, which is OUT2's LS in both drive and brake, so ITRIP sees the
+motor current. AIPROPI error ±6 % at 1-2 A, so ITRIP is a backstop, the shunts measure.
+- Datasheet: an input edge during tOFF ends tOFF early. At 100 kHz the off-time is therefore
+  never 25 µs; the bridge re-drives every period and trips again after tBLK + tDEG ≈ 1.7 µs.
+  For a stalled car (τ = L/R ≈ 6 µs) the current decays fast in brake and ITRIP regulates well.
+  For a hard rail short (R ≈ 0.3-1 Ω, τ = 50-150 µs) it barely decays, so the current ratchets
+  up to OCP (6 A min) and the DRV hiccups at 2 ms. Safe (OCP is built for it, nFAULT tells the
+  firmware), but not a clean limit.
+- **C206/C306 changed 10 nF → 1 nF (rev 7).** 10 nF with 1.8 kΩ (18 µs) slowed ITRIP. The datasheet
+  suggests 10 nF only for motor-terminal transients, which the LC filter keeps away from the DRV.
+
+**INA186A2: pins, gain 50, CM −0.2 to 40 V, 3.3 V supply all match.** The 1 kΩ before the 10 nF
+keeps the output under its 1 nF load limit. TI recommends a buffered REF; our 300 Ω divider is
+shared by four amplifiers, so crosstalk between channels stays well under 1 LSB.
+- **REF changed 0.30 V → 0.99 V (rev 7, R413 100 Ω → 430 Ω):** range −1.3 A to +3.0 A (swing
+  VS − 40 mV). Position stays readable while a car brakes (negative current splits the same way),
+  and +3.0 A still covers a stall (the measured rails keep stall currents near 1 A anyway).
+
+**Position from two feeds (model, 2026-12-16).** The + rail is a ring fed at A and B through
+Rs (shunt + cable + clip, about 50 mΩ). The far half of the ring carries current too (A and B are
+not at the same potential once Rs ≠ 0), but the ratio I_B/(I_A + I_B) stays **exactly linear**
+in position. Rs only compresses and shifts it, by Rs against the rail. With the measured rails
+(22 Nov: 12-93 Ω per rail around the loop) that is negligible: ratio 0.016 … 0.984 at 12 Ω,
+0.002 … 0.998 at 93 Ω, and 1 m of extra feed cable (+12 mΩ) moves the midpoint by 0.2 %.
+Unequal feed cables do not matter. Rail joints make the real curve non-linear (lane 4 left
+especially), so the per-lane learned table stays. Noise: 1 LSB = 1.07 mA, so at 0.5 A one sample
+resolves about 0.4 % of the ratio, 64 averaged samples about 0.05 %.
+
+**No current = no position, unless the firmware keeps a little current flowing.** Plain coast
+(Hi-Z) gives nothing. "Active coast" (firmware, no hardware change): keep the buck running with
+a current loop targeting 0 A (the duty then tracks the car's back-EMF, so it feels like coasting)
+and add a small voltage dither, e.g. ±0.5 V at about 1 kHz. The dither current (about 30 mA
+through motor + rail) splits between A and B like the DC current; lock-in detection gives the
+position every few ms. Braking (brake or regulated) is readable down to −1.3 A.
+
+**Low lane voltage (12-15 V or less): works.** DRV VM ≥ 4.5 V, buck input ≥ about 6 V,
+INA CM down to −0.2 V, TIM8 at 100 kHz gives 1440 steps (17 mV at 24 V). With a 24 V PSU and a
+12 V cap, the duty is 50 %, the worst case the LC filter was sized for (1.28 A pp). A 15-18 V
+PSU would also work unchanged and makes the voltage cap physical.
+
+**What the car sees (estimate, 2026-12-16).** Source resistance of the new path, board to track:
+DRV HS + LS about 0.28 Ω hot, L 67 mΩ, shunt, 1 m cables ≈ **0.35 Ω**, against several ohms for
+the old transformers. The rails dominate: with two feeds the worst point adds (R_L + R_R)/8, the
+lap average about 2/3 of that.
+
+| Lane | Rails (22 Nov) | Worst / avg rail R | Car at worst point, 0.5 A, set 24 V / 14 V |
+|---|---|---|---|
+| 1 | 18 + 30 Ω | 6.0 / 4.0 Ω | 20.8 / 10.8 V |
+| 2 | 16 + 16 Ω | 4.0 / 2.7 Ω | 21.8 / 11.8 V |
+| 3 | 19 + 29 Ω | 6.0 / 4.0 Ω | 20.8 / 10.8 V |
+| 4 | 93 + 12 Ω | 13.1 / 8.8 Ω | 17.3 / 7.3 V |
+| 5 | 50 + 25 Ω | 9.4 / 6.2 Ω | 19.1 / 9.1 V |
+| 6 | 25 + 15 Ω | 5.0 / 3.3 Ω | 21.3 / 11.3 V |
+
+At the feed points the car gets the set voltage minus about 0.2 V. So the 24 V PSU can put
+17-23 V on a car at full throttle, far above a 12 V motor. The practical cap is likely a set
+voltage of 12-16 V; measure it on the track. Rail compensation (V_set = V_target + I × R_rail(x))
+needs, for a 12 V target at the worst point: 14-17 V at 0.5 A on lanes 1, 2, 3, 5, 6 and 18.7 V on
+lane 4; at 1 A, 16-18 V on lanes 1, 2, 3, 6, 22 V on lane 5, 25 V on lane 4. **So a 20 V PSU is
+enough for 12 V motors once lane 4's joints are fixed.** The board works unchanged from about
+12 V to 24 V. PSU choice (2026-12-16, not final): start with the 24 V 350 W unit on hand, measure
+the voltage the cars want, then decide (20 V, or trim the 24 V unit down if it has a V-adj pot).
+Fix lane 4's left rail joints first.
+
 ## Power budget
 
-- The PSU (GST280A24, 11.67 A) cannot stall 6 cars at once (6 × 3.4 A = 20 A).
+- PSU: 24 V 350 W (14.6 A, user 2026-12-16; earlier plan GST280A24). Measured rails keep stall
+  currents near 1 A at 14 V, so 6 stalls fit; the old 6 × 3.4 A = 20 A figure assumed 24 V on a
+  bare motor.
 - Firmware must stagger the start ramps or lower ITRIP during the start.
 - Keep a total budget across the boards, with the control module as arbiter.
 
@@ -548,6 +639,7 @@ VM_SNS = VM / 11 on PA7 costs three parts and gives the firmware three things:
 | D201/202/301/302 | TVS 24 V bidirectional, SMA | Littelfuse SMAJ24CA |
 | J201/J301, J202/J302 | Track terminals, 2-pole 5.0 mm each: J201 = A+ (FEED_A) / A- (RET), J202 = B+ (FEED_B) / B- (RET) | Same Sky TB002-500-02BE (PersonalLib:CUI_TB002-500-02BE) |
 | TP201–203/301–303 | Test points | — |
+| TP2–TP5 | Spare-GPIO solder pads, 2.0 mm round SMD (TestPoint_Pad_D2.0mm) | — |
 | Q101 | P-FET reverse protection | Infineon IPD50P04P4L11ATMA2 |
 | D101 | TVS SMB bidirectional | Littelfuse SMBJ24CA |
 | D102 | Zener 12 V SOD-123 | onsemi MMSZ5242BT1G |

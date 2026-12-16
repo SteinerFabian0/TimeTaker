@@ -2659,7 +2659,7 @@
 		)
 		(uuid "32ad094b-284d-44e0-aeed-685b6b8bb54f")
 	)
-	(text "IPROPI is not on the ADC (no free channel): the DRV still uses it for ITRIP.\nThe shunts measure the lane current; TP1 is for checking ITRIP on the bench."
+	(text "IPROPI is not on the ADC (no free channel): the DRV still uses it for ITRIP.\nThe shunts measure the lane current; TP201/TP301 are for checking ITRIP on the bench.\nC6 = 1 nF (1.8 us): only a short filter, a bigger cap slows ITRIP (datasheet)."
 		(exclude_from_sim no)
 		(at 32.004 206.502 0)
 		(effects
@@ -2670,7 +2670,7 @@
 		)
 		(uuid "4d8dfdb4-c698-4bd0-ad42-a563b0c7b617")
 	)
-	(text "LC: 47 uH + ~8 uF (2x10 uF at 24 V bias) -> f0 ~ 8.2 kHz, Z0 ~ 2.4 Ohm.\nR4+C9 = parallel RC damper (Cd ~ 6xC, Rd + ESR ~ 0.5 Z0): no ringing with\nno car / light car. fPWM 100 kHz: ~43 dB, ripple ~1.3 A pp worst case,\nIpk = ITRIP (max 3.5 A in firmware) + 0.65 A < Isat 6.8 A (AMDLA1306S-470MT)."
+	(text "LC: 47 uH + ~8 uF (2x10 uF at 24 V bias) -> f0 ~ 8.2 kHz, Z0 ~ 2.4 Ohm.\nR4+C9 = parallel RC damper (Cd ~ 6xC, Rd + ESR ~ 0.5 Z0): no ringing with\nno car / light car. fPWM 100 kHz: ~43 dB, ripple ~1.3 A pp worst case,\nIpk = ITRIP (max 3.0 A in firmware) + 0.65 A < Isat 6.8 A (AMDLA1306S-470MT)."
 		(exclude_from_sim no)
 		(at 31.75 197.612 0)
 		(effects
@@ -2681,7 +2681,7 @@
 		)
 		(uuid "59912bc2-6769-4f93-8cb3-1789d0327104")
 	)
-	(text "INA186A2: G = 50, 15 mOhm -> 0.75 V/A. REF = 0.30 V -> -0.4 A ... +3.9 A.\nNegative = regeneration (car faster than the set voltage): firmware coasts.\nRoute IN+/IN- as a Kelvin pair from the inner edges of R5/R6 pads.\nPosition: I_B/(I_A+I_B) is linear in car position between the feeds\n(+ rail split only; - rail and braid resistance cancel)."
+	(text "INA186A2: G = 50, 15 mOhm -> 0.75 V/A. REF = 0.99 V -> -1.3 A ... +3.0 A.\nNegative = braking or regeneration (car faster than the set voltage). Position still works while braking.\nRoute IN+/IN- as a Kelvin pair from the inner edges of R5/R6 pads.\nPosition: I_B/(I_A+I_B) is linear in car position between the feeds\n(+ rail split only; - rail and braid resistance cancel)."
 		(exclude_from_sim no)
 		(at 185.42 199.644 0)
 		(effects
@@ -5705,7 +5705,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10nF"
+		(property "Value" "1nF"
 			(at 139.7 164.084 0)
 			(show_name no)
 			(do_not_autoplace no)
