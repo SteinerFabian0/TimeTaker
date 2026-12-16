@@ -1,1 +1,7 @@
 (version 1)
+
+# U1 QFN48 7x7: the footprint has 0.175 mm from the signal pads to the exposed pad.
+# Fabs handle 0.1 mm on 4 layers; allow 0.15 mm inside U1 only.
+(rule "U1 QFN pad to exposed pad"
+	(condition "A.Parent == 'U1' && B.Parent == 'U1'")
+	(constraint clearance (min 0.15mm)))

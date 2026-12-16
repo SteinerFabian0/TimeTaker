@@ -1,7 +1,7 @@
 # Power Module — design notes
 
 Started 2026-12-03, revised 2026-12-04 (master board, controller hub, no AND gates or mux),
-rev 5 2026-12-15 (1×15 side bus, chain ID, control link on the master's J401), rev 6 2026-12-15 (MCU pins remapped to the PCB placement, NTC removed), rev 7 2026-12-16 (standalone jumper JP401 removed, 2×5 SWD header J2 added, IPROPI caps 1 nF, INA REF 0.99 V). KiCad project: `PowerModulePCB/PowerModule.kicad_pro`, from the
+rev 5 2026-12-15 (1×15 side bus, chain ID, control link on the master's J401), rev 6 2026-12-15 (MCU pins remapped to the PCB placement, NTC removed), rev 7 2026-12-16 (standalone jumper JP401 removed, 2×5 SWD header J2 added, IPROPI caps 1 nF, INA REF 0.99 V, MCU pin test points TP10-TP36, 24 V LED D104, THT probe pads TP101-TP104, DRC clean). KiCad project: `PowerModulePCB/PowerModule.kicad_pro`, from the
 `STM32C5` user template. The schematic is a first draft: every pin is netted
 with a short stub and a label, so the placement still needs tidying. ERC is clean
 and the netlist has been checked against each IC's datasheet pin table (see the end of this file).
@@ -244,6 +244,20 @@ the master only. J2 is for debugging with a probe cable plugged in all the time.
 works, the other two boards are flashed through J1. SWD + SWO + NRST only, no JTAG (J2 pin 8
 TDI no-connect, pin 7 key). ERC flags SWCLK as output-to-output (J1 pin 4 and J2 pin 4): that is
 expected, exclude it in ERC.
+
+**MCU pin test points (added 2026-12-16).** Every MCU signal net not on the Tag-Connect has a 0.8 mm test pad, TP10-TP36
+(PersonalLib `Testpoint_0.8mm` round / `Testpoint_0.8mm_Square`, not in BOM). Test firmware sets
+all pins as inputs and flashes the LED on any change; probe through 1 kΩ.
+
+- **Round = touch 3V3** (idle low or floating, pull-down): TP10-TP23, TP25, TP26 = L2_ISNS_A, VM_SNS, L2_ISNS_B,
+  L1_ISNS_A, L2_VREF, L1_VREF, L1_ISNS_B, L1_nSLEEP, L1_IN2, L1_IN1, L2_IN2, L2_IN1, L2_nSLEEP,
+  LINK_EN, CHAIN_OUT, BUS_SPARE. LED_STATUS has no pad (TP24 removed): the LED itself shows it. The four ISNS and VM_SNS sit
+  at 0.99 V / 2.18 V: read them with the ADC.
+- **Square = touch GND** (idle high, pull-up): TP30-TP36 = L1_nFAULT, L2_nFAULT, BUS_FAULT,
+  BUS_CMD, BUS_RSP, BUS_THR (U401 drives it high on the hub board), CHAIN_IN.
+- SWDIO, SWCLK, SWO and NRST: probe on the J1 Tag-Connect pads (TP27-TP29 and TP37 removed).
+- BOOT0 keeps TP1. Only VDD, VSS, VCAP, VREF+ and the thermal pad are not covered.
+- Slave boards have no 3V3 regulator: feed 3.3 V into J401 pin 9/10 for the test.
 
 **Routing intent:**
 
@@ -649,6 +663,8 @@ Fix lane 4's left rail joints first.
 | J401 | 1×15 straight male header 2.54 mm, laid flat (left edge) | any 1×15 straight pin header |
 | J402 | 1×15 straight female socket 2.54 mm, laid flat (right edge) | any 1×15 straight socket, 8.5 mm body |
 | R415 | 10 k 0402 (CHAIN_IN pull-up) | — |
+| D104 / R106 | 24 V present LED, green 0603 + 12 k 0603 (about 1.8 mA, all boards) | Wurth 150060VS75000 |
+| TP101-TP104 | THT probe pads 24V, 5V, 3V3, GND (2 mm pad, 1 mm hole, multimeter tip) | — |
 | MCU sheet | As the template; C1/C8 2.2 µF | Murata GRM155R61A225KE95D |
 | **Master board only** | | |
 | U101 | 5 V buck, 2 A | TI LMR36520ADDAR |
