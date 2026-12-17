@@ -39,9 +39,9 @@
         "other_text_thickness": 0.15,
         "other_text_upright": false,
         "pads": {
-          "drill": 1.0,
-          "height": 2.0,
-          "width": 2.0
+          "drill": 0.0,
+          "height": 1.2,
+          "width": 1.2
         },
         "silk_line_width": 0.1,
         "silk_text_italic": false,
@@ -78,15 +78,15 @@
       ],
       "drc_exclusions": [
         [
+          "clearance|98650000|133113751|295f43c5-8a3c-40ed-943b-f94de536ca5a|c2d1a28d-ff24-4beb-a736-5c9f4fee163b",
+          "GND stitching via 0.8 mm from the F101 24 V pins: fine at 24 V (user decision 2026-12-17)"
+        ],
+        [
           "hole_clearance|99500000|132200000|295f43c5-8a3c-40ed-943b-f94de536ca5a|c2d1a28d-ff24-4beb-a736-5c9f4fee163b",
           "GND stitching via 0.8 mm from the F101 24 V pins: fine at 24 V (user decision 2026-12-17)"
         ],
         [
           "hole_clearance|99500000|132200000|f878794d-dd39-4946-849e-99f9a8092339|c2d1a28d-ff24-4beb-a736-5c9f4fee163b",
-          "GND stitching via 0.8 mm from the F101 24 V pins: fine at 24 V (user decision 2026-12-17)"
-        ],
-        [
-          "clearance|98650000|133113751|295f43c5-8a3c-40ed-943b-f94de536ca5a|c2d1a28d-ff24-4beb-a736-5c9f4fee163b",
           "GND stitching via 0.8 mm from the F101 24 V pins: fine at 24 V (user decision 2026-12-17)"
         ]
       ],
