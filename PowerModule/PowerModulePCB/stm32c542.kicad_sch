@@ -2656,16 +2656,12 @@
 		(uuid "58edcb27-7ac4-4a7b-b71f-908aeec0ec4d")
 	)
 	(no_connect
-		(at 140.97 83.82)
-		(uuid "63867775-348a-490d-b14b-ea3f033d6dc5")
+		(at 104.14 140.97)
+		(uuid "727e9cb4-7610-4a67-b2fc-e6363943727e")
 	)
 	(no_connect
 		(at 140.97 88.9)
 		(uuid "7861c6cc-010e-432a-ab94-2788c5acdcc5")
-	)
-	(no_connect
-		(at 140.97 124.46)
-		(uuid "e86cb518-ff8a-49e8-8d3d-b59e39634e98")
 	)
 	(no_connect
 		(at 254 60.96)
@@ -2680,16 +2676,6 @@
 			(type default)
 		)
 		(uuid "01d195c4-8730-4af9-a843-58f090e23a7e")
-	)
-	(wire
-		(pts
-			(xy 104.14 140.97) (xy 104.14 143.51)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0b42a51f-79a2-4be3-9d33-47a442f96a38")
 	)
 	(wire
 		(pts
@@ -2933,6 +2919,16 @@
 	)
 	(wire
 		(pts
+			(xy 140.97 124.46) (xy 143.51 124.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "93fb83c6-7e06-43e4-a27c-5638f54a493f")
+	)
+	(wire
+		(pts
 			(xy 140.97 93.98) (xy 144.78 93.98)
 		)
 		(stroke
@@ -2940,6 +2936,16 @@
 			(type default)
 		)
 		(uuid "93fc29b7-452e-4c91-8464-a77e7f90a11b")
+	)
+	(wire
+		(pts
+			(xy 140.97 83.82) (xy 143.51 83.82)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "95f97ec4-a67c-417e-b778-c739a1154b73")
 	)
 	(wire
 		(pts
@@ -3403,7 +3409,7 @@
 			)
 		)
 	)
-	(global_label "BUS_SPARE"
+	(global_label "RET_TX"
 		(shape bidirectional)
 		(at 109.22 143.51 270)
 		(fields_autoplaced yes)
@@ -3722,6 +3728,30 @@
 			)
 		)
 	)
+	(global_label "CHAIN_OUT"
+		(shape bidirectional)
+		(at 143.51 83.82 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "4ae57e87-4c23-40ed-bc6a-5fd6083a4d5a")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 157.8271 83.82 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+	)
 	(global_label "VM_SNS"
 		(shape bidirectional)
 		(at 78.74 59.69 90)
@@ -3792,29 +3822,6 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
-			)
-		)
-	)
-	(global_label "CHAIN_OUT"
-		(shape bidirectional)
-		(at 104.14 143.51 270)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "560970bd-7931-436d-8d40-5596aea8c469")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 104.14 143.51 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
 			)
 		)
 	)
@@ -4225,6 +4232,29 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+			)
+		)
+	)
+	(global_label "BUS_SPARE"
+		(shape bidirectional)
+		(at 143.51 124.46 0)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left)
+		)
+		(uuid "d2d90183-7783-4f28-9662-34d7ce05e9c3")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 143.51 124.46 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
 			)
 		)
 	)
@@ -7419,6 +7449,17 @@
 			)
 		)
 		(property "LCSC" ""
+			(at 232.41 87.63 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 232.41 87.63 90)
 			(hide yes)
 			(show_name no)

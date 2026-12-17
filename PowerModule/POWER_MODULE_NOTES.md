@@ -1,9 +1,9 @@
 # Power Module — design notes
 
 Started 2026-12-03, revised 2026-12-04 (master board, controller hub, no AND gates or mux),
-rev 5 2026-12-15 (1×15 side bus, chain ID, control link on the master's J401), rev 6 2026-12-15 (MCU pins remapped to the PCB placement, NTC removed), rev 7 2026-12-16 (standalone jumper JP401 removed, 2×5 SWD header J2 added, IPROPI caps 1 nF, INA REF 0.99 V, MCU pin test points TP10-TP36, 24 V LED D104, THT probe pads TP101-TP104, DRC clean). KiCad project: `PowerModulePCB/PowerModule.kicad_pro`, from the
+rev 5 2026-12-15 (1×15 side bus, chain ID, control link on the master's J401), rev 6 2026-12-15 (MCU pins remapped to the PCB placement, NTC removed), rev 7 2026-12-16 (standalone jumper JP401 removed, 2×5 SWD header J2 added, IPROPI caps 1 nF, INA REF 0.99 V, MCU pin test points TP10-TP36, 24 V LED D104, THT probe pads TP101-TP104, DRC clean; tagged PowerModule-v1.0), rev 8 2026-12-16 (Mouser stock: DRV8876 instead of DRV8874, R201/R301 1.5 k; LMR33640 buck instead of LMR36520, C112/C113 added), rev 9 2026-12-16 (Mouser stock and price: buck DCP3603ANMR with 2 × 22 µF, L101 SRP5030HMCT-6R8M with a new footprint, U401 MXL83112E-ADA-R, return channel U402 on Cat5 pair 3/6 from PA11, BUS_SPARE moved to PA15). KiCad project: `PowerModulePCB/PowerModule.kicad_pro`, from the
 `STM32C5` user template. The schematic is a first draft: every pin is netted
-with a short stub and a label, so the placement still needs tidying. ERC is clean
+with a short stub and a label, so the placement still needs tidying. ERC has one known error (SWCLK output-to-output between J1 and J2, harmless)
 and the netlist has been checked against each IC's datasheet pin table (see the end of this file).
 
 The 22 Nov chat summary (track measurements, PSU choice) was an input. Each point
@@ -39,7 +39,7 @@ below was decided again on the electrical merits.
 |---|---|---|
 | MCU | `stm32c542.kicad_sch` | Template MCU, decoupling per the new rule, pin labels |
 | Power | `power.kicad_sch` | 24 V in, fuse, TVS, reverse-polarity P-FET, bulk, VM sense; master only: 5 V buck, 3V3 LDO, 5 V to the control module and the hub |
-| Lane 1 / Lane 2 | `lane.kicad_sch` (**one file, two instances**) | DRV8874 buck, LC filter + damper, 2× shunt + INA186, TVS, terminals, test points |
+| Lane 1 / Lane 2 | `lane.kicad_sch` (**one file, two instances**) | DRV8876 buck, LC filter + damper, 2× shunt + INA186, TVS, terminals, test points |
 | Bus, links and IO | `io.kicad_sch` | 1×15 side bus in/out (J401 male left = control link on the master), hub RJ45 + RS-485, chain ID, LED, INA reference (no fan, removed 2026-12-04; no NTC, removed 2026-12-15) |
 
 A change to `lane.kicad_sch` applies to both lanes. Reference numbers: MCU 1–9,
@@ -47,21 +47,36 @@ power 1xx, lane 1 2xx, lane 2 3xx, IO 4xx.
 
 ## Decisions and why
 
-### Motor driver: DRV8874, not the DRV8876 from TvTilt
+### Motor driver: DRV8876 (rev 8; rev 1-7 had the DRV8874)
 
-The two are the same family, pin-to-pin compatible and the same footprint, so the
-TvTilt circuit carries over. Only R_IPROPI changes.
+Same family as the DRV8874 and TvTilt's driver: pin-to-pin and footprint compatible. Rev 8
+went back to the DRV8876 because the DRV8874 is out of stock at Mouser (DigiKey: March 2027).
+Only R_IPROPI changed (1.8 k → 1.5 k).
 
-| | DRV8876 | DRV8874 |
+| | DRV8876 (now) | DRV8874 (rev 1-7) |
 |---|---|---|
-| RDS(on) HS + LS | 700 mΩ | 200 mΩ (100 + 100 at 24 V) |
-| OCP trip | 3.5 A min | **6 A min** (6–10 A) |
+| RDS(on) HS + LS | 700 mΩ (350 + 350 typ, 420 max at 25 °C) | 200 mΩ |
+| OCP trip | 3.5 A min (5.5 typ) | 6 A min |
+| Peak output (recommended) | 3.5 A | 6 A |
 | A_IPROPI | 1000 µA/A | 450 µA/A |
+| RθJA (JEDEC) | 44-46 °C/W | same package |
 
-Car motors measure 7–16 Ω, so the stall current at 24 V is **1.5–3.4 A**. With a
-DRV8876, a 7 Ω car at full voltage would hit OCP (3.5 A minimum). The DRV8874 runs a stall
-cool and leaves the limiting to ITRIP. Also from the datasheet: VM is 4.5–37 V
-(40 V absolute maximum), fPWM ≤ 100 kHz, and rise/fall time is 150 ns.
+Why the DRV8874 was picked first: a 7 Ω car stalled at the full 24 V draws 3.4 A, right at
+the DRV8876's OCP. The measured rails (22 Nov) and the expected 12-17 V lane voltage put real
+running current near 1 A; only a launch or stall right next to a feed goes higher.
+
+- **Hardware ceiling 2.2 A:** ITRIP = VREF / (1.5 k × 1000 µA/A) = 0.67 A/V, so the DAC's 3.3 V
+  full scale gives 2.2 A even if the firmware is wrong. Peak = 2.2 + 0.64 A ripple = 2.85 A,
+  under the 3.5 A OCP minimum.
+- **Heat:** the current path is one OUT1 FET + OUT2's low side = 0.7 Ω (about 1 Ω hot), plus
+  switching about 0.36 W/A (24 V, 150 ns edges, 100 kHz). About 1.1-1.4 W at 1 A (fine);
+  about 4 W at a held 2.2 A stall, which ends in thermal shutdown (160 °C min, auto recovery,
+  nFAULT). Firmware needs a stall timeout of about 1 s.
+- Lane source resistance rises from about 0.35 Ω to about 0.85 Ω: about 0.5 V less at 1 A,
+  small next to the rail resistance.
+- **Not the DRV8876N**: pins 5 and 6 (VREF, IPROPI) differ.
+- VM 4.5-37 V (40 V absolute maximum), fPWM ≤ 100 kHz, VREF 0-3.6 V, tOFF 25 µs,
+  tBLK 1.1 µs, tDEG 0.6 µs, tRETRY 2 ms: same as the DRV8874.
 
 ### Topology: synchronous buck with an LC filter, the return through OUT2
 
@@ -76,26 +91,25 @@ cool and leaves the limiting to ITRIP. Also from the datasheet: VM is 4.5–37 V
   side, IPROPI sees the motor current in both drive and brake, so **ITRIP works as a
   hardware current limit per lane**. With the − rails on plain GND it would read
   zero during drive and the hardware limit would do nothing.
-- **ITRIP = V_VREF / (1.8 kΩ × 450 µA/A) = 1.23 A/V.** VREF comes from the DAC (PA4,
-  PA5), so the limit is programmable per lane from 0 to 4.0 A. Default about 3 A.
-  **Firmware caps ITRIP at 3.0 A** (rev 7; was 3.5 A): the INA range now ends at +3.0 A, and the
-  47 µH inductor is sized for this peak with margin.
+- **ITRIP = V_VREF / (1.5 kΩ × 1000 µA/A) = 0.67 A/V** (rev 8, DRV8876). VREF comes from the
+  DAC (PA4, PA5), so the limit is programmable per lane from 0 to 2.2 A (DAC full scale).
+  Default about 2 A. The INA range (+3.0 A) and the 47 µH inductor both cover it with margin.
 - **IMODE: R3 = 0 Ω** gives fixed off-time with auto retry, and works up to 100 % duty.
   20 kΩ gives cycle-by-cycle, where nFAULT pulses mark chopping. That needs a PWM
   edge every period.
 - **LC filter: no raw PWM on the rails.** 50 m of rails and wire gives about 1 nF and
   25–50 µH, which rings at around 1 MHz. Raw PWM would also make the current
   measurement useless.
-  - **fPWM = 100 kHz** (rev 4; was 50 kHz with 100 µH). The DRV8874 allows up to 100 kHz.
+  - **fPWM = 100 kHz** (rev 4; was 50 kHz with 100 µH). The DRV8876 allows up to 100 kHz.
     Halving L at double the frequency keeps the ripple and cuts the inductor's stored
     energy by more than half: 0.9 € instead of 3 € per inductor.
   - **L = 47 µH, Abracon AMDLA1306S-470MT** (metal-alloy molded, soft saturation,
     Isat 6.8 A at -30 %, Irms 5.7 A at +40 °C, DCR 67 mΩ max, 13.5 × 12.6 × 6.2 mm,
     rated 100 kHz–2 MHz). Ripple ΔI = 24 × 0.25 / (47 µH × 100 kHz) = **1.28 A pp**
     worst case (50 % duty).
-  - Peak current is ITRIP + 0.64 A ≈ 3.6 A at the 3.0 A firmware cap, under Isat.
-    A saturated coil in a hard short is harmless: it then behaves like a short at the
-    DRV output, which its own OCP (6 A min) is built for.
+  - Peak current is ITRIP + 0.64 A ≈ 2.85 A at the 2.2 A ceiling, under Isat and under the
+    DRV8876's OCP (3.5 A min). A saturated coil in a hard short is harmless: it then behaves
+    like a short at the DRV output, which its own OCP is built for.
   - Irms: running is about 1–1.5 A, and firmware cuts a stall within about a second,
     far shorter than the coil's thermal time constant. ≥ 3 A would be enough.
   - C = 2 × 10 µF 50 V X7R. Under DC bias that is about 8 µF, so f0 ≈ 8.2 kHz and
@@ -129,7 +143,7 @@ shunt and a current-sense amplifier.
 - **Negative current is regeneration**: the car runs faster than the set voltage, the
   buck runs backwards and pumps the 24 V bus. Firmware response: switch the lane to
   coast while I < 0. VM_SNS is a direct ADC channel as a backstop (all lanes coast
-  above about 28 V). A **brake** (both low sides on) dissipates in the motor and
+  above about **26 V**: both TVS types, SMBJ24CA on 24V and SMAJ24A on each FEED, start conducting at 26.7 V min and would take sustained regen current). A **brake** (both low sides on) dissipates in the motor and
   returns nothing to the bus.
 - **Offset calibration:** in coast the current is exactly 0. Calibrate each channel
   there to remove the INA offset (±3.3 mA) and the REF divider tolerance.
@@ -191,7 +205,7 @@ mux gone this is all of it (rev 6 order, see the pin map below):
 | PA1 (IN1) | VM_SNS | Fast (regeneration backstop) |
 | PA4 / PA5 | DAC → L2 / L1 VREF (ITRIP) | — |
 
-IN7 (PA7) is free. The NTC was dropped on 2026-12-15 (user's call). The DRV8874's own
+IN7 (PA7) is free. The NTC was dropped on 2026-12-15 (user's call). The DRV8876's own
 thermal shutdown still reports through nFAULT.
 
 No longer measured (no channel left):
@@ -227,8 +241,9 @@ follows the placement.
 | 28 | PB15 | BUS_CMD | USART1_RX (**AF4**) |
 | 29 | PA8 | LED_STATUS | TIM1_CH1 available for dimming |
 | 30 | PA9 | CHAIN_IN | Input, 10 k pull-up R415 |
-| 31 | PA10 | CHAIN_OUT | Output |
-| 32 | PA11 | BUS_SPARE | TIM1_CH4 / EXTI11, ready for a SYNC wire |
+| 46 | PB9 | CHAIN_OUT | Output (moved from PA10; pin 31 PA10 is NC) |
+| 32 | PA11 | RET_TX | USART2_TX (**AF4**), return channel to the hub via U402 (hub-port board). USART2 = full duplex Cat5 link |
+| 38 | PA15 | BUS_SPARE | TIM2_CH1 (AF1) / EXTI15, ready for a SYNC wire (moved from PA11 2026-12-16; JTDI pull-up at reset is harmless) |
 | 33 | PA12 | BUS_THR | USART2_RX (AF4), as before |
 | 40 | PB4 | L2_nFAULT | Input, EXTI4. NJTRST pull-up at reset is harmless here (external pull-up anyway) |
 | 41 | PB5 | L2_IN2 | PWM, **TIM8_CH3** (AF13) |
@@ -236,7 +251,7 @@ follows the placement.
 | 43 | PB7 | L2_nSLEEP | Output, floating at reset |
 | fixed | | NRST 7, SWDIO 34, SWCLK 37, SWO 39 (PB3), BOOT0 44 | Template. To J1 (Tag-Connect) and J2 (2×5 header) |
 | 2-5 | PC13, PC14, PC15, PH0 | TP2-TP5 | Spare GPIO brought out to 2 mm solder pads (added 2026-12-16). PE2 (pin 1) left out: GPIO + LPTIM1_IN2 + TRACECLK only, no timer output or comms |
-| spare | | PE2 (1), PH1 (6), PA7 (17), PA15 (38), PB8 (45), PB9 (46) | NC flags |
+| spare | | PE2 (1), PH1 (6), PA7 (17), PB8 (45), PB9 (46) | NC flags |
 
 **Debug (added 2026-12-16).** Two SWD connectors carry the same nets: J1 Tag-Connect
 TC2030-NL on every board, and J2, an ARM Cortex 10-pin 2×5 1.27 mm THT header, populated on
@@ -316,8 +331,8 @@ has two flat-laid 1×15 headers (`PinHeaderSMD_Side` library, SMD tails on top-s
 | 9, 10 | 3V3 | Master LDO, two pins for redundancy (~50 mA per board) |
 | 11 | GND | |
 | 12 | THR | Hub RS-485 receiver output → every board's USART2 RX (PA12) |
-| 13 | CHAIN | **Not bussed:** J401.13 = CHAIN_IN (PA9, 10 k pull-up R415), J402.13 = CHAIN_OUT (PA10) |
-| 14 | SPARE | Bussed, to PA11. Reserved (e.g. a SYNC wire later) |
+| 13 | CHAIN | **Not bussed:** J401.13 = CHAIN_IN (PA9, 10 k pull-up R415), J402.13 = CHAIN_OUT (PB9) |
+| 14 | SPARE | Bussed, to PA15. Reserved (e.g. a SYNC wire later) |
 | 15 | GND | |
 
 - **24 V never crosses.** Each board keeps its own input and fuse (star from the PSU).
@@ -358,9 +373,12 @@ over BLE.
   a future control-module revision.
 - **No fuse in this feed (rev 3, 2026-12-04).** The control module's LDL1117 can draw
   1.2 A (lanes, plus anything added to its 3V3 later), and the feed has to pass that.
-  A PTC that holds 1.2 A trips at about 2.4 A, which is above the buck's own current
-  limit (2.4 A min, 3 A typ), so it could never trip first. The buck's limit protects
-  this short cable; a short here stops the race either way.
+  A PTC that holds 1.2 A trips at about 2.4 A, so it could not protect anything the buck
+  doesn't. Rev 9 DCP3603 has no hiccup: a dead short runs at its current limit (valley
+  3.2-4.6 A) until its thermal shutdown cycles it, which D103 (3 A) only takes briefly. A short here stops the race either way.
+- **Path limits:** D103 drops about 0.45 V and burns about 1.1 W at 2.6 A, so keep 5V_BUS
+  under about 1.5 A without a bigger diode. Dupont jumpers to J1: about 0.05-0.1 Ω per wire,
+  fine at 1 A (crimp 24 AWG yourself).
 
 **What EN and FAULT are for.** They are the hardware safety path next to the UART, so
 safety never depends on parsing a frame.
@@ -404,7 +422,7 @@ carry all six). Until it has an ID a board drives nothing.
 
 **No AND gates (decided 2026-12-04).**
 
-- The DRV8874's IN1, IN2 and nSLEEP have internal pull-downs (datasheet), so a board in
+- The DRV8876's IN1, IN2 and nSLEEP have internal pull-downs (datasheet), so a board in
   reset, unprogrammed or with a dead MCU keeps its lanes asleep.
 - What remains is a firmware bug that drives a lane while the control module says off.
   The worst case is a car at full speed into the first corner, at 24 V SELV.
@@ -424,13 +442,18 @@ drives THR all the time.
 | Pair | Use |
 |---|---|
 | 1–2 | Throttle frames, hub → power, RS-485 |
-| 3–6 | Unused, not connected on either end (the link is one-way, decided 2026-12-15) |
+| 3–6 | RET_A / RET_B: return channel power → hub, RS-485 (added 2026-12-16, e.g. LED commands for the controllers; was unused) |
 | 4–5, 7–8 | 5 V + GND to power the hub, from 5V_BUS through PTC F103 (0.2 A) |
 
-- **U401 THVD1450:** ±18 kV IEC ESD and internal open/short/idle failsafe, so the
+- **U401 MaxLinear MXL83112E-ADA-R** (rev 9; THVD1450 out of stock, THVD1410 about €4; same SOIC-8 pinout, 3-5.5 V on 3V3, 500 kbps is plenty for the ~70 kbit/s link): ±8 kV IEC contact ESD and advanced open/short/idle failsafe, so the
   line needs no bias resistors, only R409 = 120 Ω termination.
 - Its output drives BUS_THR to every board's USART2_RX over the side bus, so one
   receiver serves all boards.
+- **U402 MXL83112E, return channel (added 2026-12-16), hub-port board only.** Transmit
+  only: /RE and DE tied to 3V3, RO not connected. DI = RET_TX from PA11 (pin 32, USART2_TX
+  AF4; USART2_RX on PA12 already takes BUS_THR), with R416 10k to 3V3 because DI has no internal pull-up (an MCU in reset leaves
+  the line idle). A/B to J405 pins 3/6, terminated at the hub (R105). C402 100 nF. Only
+  the master's MCU drives it; PA11 stays an input on the other boards.
 - **Why RS-485 and not TTL:** 7 m between boxes, ground offset, people touching the
   controllers.
 - **Why not Ethernet:** a PHY, magnetics and a network stack to move 70 kbit/s.
@@ -457,17 +480,33 @@ Bulk capacitance:
 
 ### 5 V and 3V3 (master board only)
 
-- **LMR36520ADDAR** buck (2 A; rev 3 replaced the 1 A LMR36510, same pinout and
-  footprint), as datasheet Table 8-1 for 5 V at 400 kHz:
-  - L = 10 µH;
-  - COUT = 2 × 22 µF 25 V;
-  - RFBT 100 k / RFBB 24.9 k, no CFF;
-  - CIN: one 10 µF 50 V 1210 (datasheet minimum 4.7 µF ceramic; the table uses 2 × 4.7 µF)
-    + 220 nF at the pins;
-  - CBOOT 0.1 µF, CVCC 1 µF;
-  - EN tied to VIN (70.3 V abs max). Current limit 2.4 A min, 3 A typ, 3.6 A max.
+- **DCP3603ANDMR** buck (ST, DS15056 rev 3; ANMR on the schematic until 2026-12-17, same part without dithering; rev 9, chosen 2026-12-16 for price: about €3 less
+  than the LMR33630ADDA, and half the 22 µF caps). Rev 8 LMR33640, rev 3-7 LMR36520, rev 1-2
+  LMR36510. 36 V / 3 A synchronous, peak current mode, internal compensation, **500 kHz**
+  ("A"), **LNM = forced PWM** ("N"), **dithering on** ("D": ±50 kHz triangle at about 7.8 kHz, harmless at 5 V). SOT23-6L; KiCad LMR50410 symbol reused
+  (identical pinout: 1 BOOT, 2 GND, 3 FB, 4 EN, 5 VIN, 6 SW). Exactly ST Table 1, 5 V at 500 kHz:
+  - **L = 6.8 µH**: Bourns SRP5030HMCT-6R8M, Isat 7.5 A typ (30 % drop) > ILIM_HS max 6.3 A,
+    Irms 6.6 A, DCR 50 mΩ max. Ripple 1.2 A pp at 24 V in, peak about 2.2 A at 1.6 A load.
+    Footprint PersonalLib:L_Bourns_SRP5030HMCT (from the datasheet recommended layout, 2.2 × 3.5
+    pads, 6.5 mm overall; 3D model borrowed from the SRP5030T).
+  - **COUT = 2 × 22 µF 25 V X7R 1210** (C108, C109). C112/C113 removed. Internal compensation:
+    stay at ST's values, don't add output capacitance without checking the loop.
+  - **R1 73.2 k / R2 15 k** (R104/R105, 1 %): 0.85 V × (1 + 73.2/15) = 5.00 V. No CFF.
+  - CBOOT 100 nF (C107). No VCC pin, so C106 is gone; no PG pin.
+  - CIN: 10 µF 50 V X7R + 220 nF 50 V at the pins (ST asks 2.2 µF / 50 V).
+  - EN tied to VIN (EN abs max VIN + 0.3 V; must not float). Precision enable at 1.23 V.
+  - VIN 3.3-36 V, 38 V absolute maximum. The SMBJ24CA clamps at about 29.5 V + 0.6 Ω × I,
+    so it stays under 38 V up to about 14 A of surge. The DRV8876 (37 V) sets the same ceiling.
+  - tON = 417 ns at 24 V in, above the 85 ns minimum.
+  - Limits: ILIM_HS 4.0-6.3 A (peak), ILIM_LS 3.2-4.6 A (valley), pulse by pulse. **No
+    hiccup:** a dead short runs at the current limit until thermal shutdown.
+  - **Thermal:** SOT23-6 has no thermal pad, RthJA 117 °C/W (75 °C/W on ST's EVB). At the
+    1.6 A worst case it loses about 1-1.2 W, about 75-140 °C rise depending on copper. Typical
+    load (a few hundred mA) is fine. Layout: solid GND copper at pin 2 with several vias to the
+    inner ground plane, wide VIN and SW copper, C105 right at pins 5/2.
 - 5 V budget: control module up to 1.2 A (its LDO's maximum), 3V3 LDO about 0.2 A,
-  hub 0.2 A (PTC F103) = 1.6 A worst case.
+  hub 0.2 A (PTC F103) = 1.6 A worst case; the 3 A part leaves some room for a screen or
+  similar on the control module.
 - **LDL1117S33R** (the same LDO as the control module, 1.2 A) runs from that 5 V and feeds
   3V3 on all three boards over the bus. At about 150 mA it dissipates about 0.25 W.
 - Stacking the LDO behind the buck is fine. If the master's 5 V fails, the race stops
@@ -515,7 +554,7 @@ VM_SNS = VM / 11 on PA1 costs three parts and gives the firmware three things:
 ## Review 2026-12-16 (datasheet pass)
 
 Checked against: ST's STM32C5 DFP pin database (`STM32C5(3-4)2C(B-C)Ux_pinout.json` +
-`D44F_peripherals.json`), TI SLVSF66A (DRV8874), SBOS318B (INA186), SNVSBF0C (LMR36520).
+`D44F_peripherals.json`), TI SLVSF66A (DRV8874; rev 8 driver DRV8876, SLVSDS7B), SBOS318B (INA186), SNVSBF0C (LMR36520; rev 8 buck LMR33640, SNVSB99C).
 LDL1117, THVD1450 and Q101 were checked on 2026-12-03/04 and not re-read this time.
 
 **MCU map: confirmed.** Every pin number matches the UFQFPN48 bonding, and every function
@@ -523,7 +562,7 @@ exists on its pin: ADC1 IN0/1/2/3/6, DAC1_OUT1/OUT2 on PA4/PA5, TIM8_CH3 PB5 (AF
 TIM8_CH4N PB2 (AF3), USART1 TX/RX PB14/PB15 (AF4), USART2_RX PA12 (AF4), TIM1_CH1 PA8 (AF1),
 TRACESWO PB3. TIM8_TRGO and TRGO2 are regular and injected ADC triggers.
 
-**Buck: matches TI Table 8-1 (5 V, 400 kHz)** for L, COUT, RFBT/RFBB, CBOOT, VCC, EN and PG.
+**Buck (LMR36520, replaced in rev 8; see "5 V and 3V3"): matched TI Table 8-1 (5 V, 400 kHz)** for L, COUT, RFBT/RFBB, CBOOT, VCC, EN and PG.
 VOUT = 1.0 V × (1 + 100/24.9) = 5.02 V. L = 10 µH > LMIN = 0.42 × 5 / 400 k = 5.3 µH.
 Ripple 0.99 A pp at 24 V in (the datasheet's own example picks 10 µH too). tON = 520 ns at
 24 V, well above the 92 ns minimum; works from about 6 V in.
@@ -531,7 +570,7 @@ Ripple 0.99 A pp at 24 V in (the datasheet's own example picks 10 µH too). tON 
   about 4-5 µF at 24 V. **Not added (decided 2026-12-16):** real load is about 0.5 A (input RMS
   ≈ 0.2 A), and the board's 24 V rail carries 220 µF + 10 µF bulk. Keep C104/C105 tight at VIN.
 
-**DRV8874: pins, PMODE (high = PWM), IMODE (GND = fixed off-time, auto retry), CVCP 100 nF 16 V
+**DRV8874 (rev 8: DRV8876, same pins and functions): pins, PMODE (high = PWM), IMODE (GND = fixed off-time, auto retry), CVCP 100 nF 16 V
 to VM, CFLY 22 nF 50 V, nFAULT pull-up, VREF range (0-3.6 V) all match.** Current path: VM →
 OUT1 HS → L → VF → shunts A/B → + rails → car → − rails → RET → OUT2 LS → PGND. IPROPI counts
 drain-to-source LS current only, which is OUT2's LS in both drive and brake, so ITRIP sees the
@@ -540,9 +579,9 @@ motor current. AIPROPI error ±6 % at 1-2 A, so ITRIP is a backstop, the shunts 
   never 25 µs; the bridge re-drives every period and trips again after tBLK + tDEG ≈ 1.7 µs.
   For a stalled car (τ = L/R ≈ 6 µs) the current decays fast in brake and ITRIP regulates well.
   For a hard rail short (R ≈ 0.3-1 Ω, τ = 50-150 µs) it barely decays, so the current ratchets
-  up to OCP (6 A min) and the DRV hiccups at 2 ms. Safe (OCP is built for it, nFAULT tells the
+  up to OCP (6 A min on the DRV8874, 3.5 A min on the DRV8876) and the DRV hiccups at 2 ms. Safe (OCP is built for it, nFAULT tells the
   firmware), but not a clean limit.
-- **C206/C306 changed 10 nF → 1 nF (rev 7).** 10 nF with 1.8 kΩ (18 µs) slowed ITRIP. The datasheet
+- **C206/C306 changed 10 nF → 1 nF (rev 7).** 10 nF with 1.8 kΩ (18 µs) slowed ITRIP (rev 8: 1.5 kΩ × 1 nF = 1.5 µs). The datasheet
   suggests 10 nF only for motor-terminal transients, which the LC filter keeps away from the DRV.
 
 **INA186A2: pins, gain 50, CM −0.2 to 40 V, 3.3 V supply all match.** The 1 kΩ before the 10 nF
@@ -606,6 +645,31 @@ Fix lane 4's left rail joints first.
 - Firmware must stagger the start ramps or lower ITRIP during the start.
 - Keep a total budget across the boards, with the control module as arbiter.
 
+## Pre-order review 2026-12-17 (rev 9)
+
+Schematic (every IC pin vs datasheet) and layout reviewed. No electrical blocker.
+- Pin tables pass: STM32C531 (ST UFQFPN48 database, all AFs), DCP3603, LDL1117, DRV8876,
+  INA186, MXL83112E, Q101 (gate +5/−16 V, BZT52C12 holds it), all diode/TVS/LED polarities.
+- **Before export:** refill zones (B), save, DRC (the stale fill showed 31 errors: CHAIN_OUT,
+  BUS_SPARE, BUS_THR vias at 0 mm from In1/In2; after refill 0 errors, 0 parity issues). The
+  `jlcpcb/` files of 2026-12-16 19:07 are LMR33630-era and must be regenerated.
+- **Master/hub parts** need a fitting plan (one BOM fits U401/U102/R404 on every board: U401s
+  fight on BUS_THR, LDOs in parallel, RSP pull-up 200 Ω).
+- **Done 2026-12-17:** lane 1 re-laid by the user (INAs beside the shunts with Kelvin taps,
+  TVS at the top edge, C209/R204 moved, ISNS filter caps C211/C213 at the MCU, R413 + C403
+  in the centre), copied 1:1 to lane 2 (+50 mm) and routed. J402 moved to y = 101.00 (same
+  as J401; it was 100.72). Bottom silk text updated to rev 9 parts. Schematic: U101
+  DCP3603ANDMR, J2 Populate = master, C111 MPN, TPD1E10B06 maker TI. DRC 0 errors,
+  0 unconnected, parity clean; ERC only the known SWCLK J1/J2 item.
+- **Left as is (reviewed):** U101 GND pin 2 has one via (no room between the FB and BOOT
+  traces; the return path to C105's via is about 6 mm over In1, fine at about 0.5 A). DRV OUT2
+  has 3 × 0.3 mm vias (about 1 A each at the 2.85 A peak). No series 100 Ω on the INA
+  inputs: FEED/VF sit on 57+ µF and a TVS, so they cannot be pulled meaningfully below GND.
+- Accepted: DCP3603 VIN abs max 38 V vs SMBJ24CA clamp 38.9 V at 15.5 A (real surges are
+  a few A). Firmware: start the DAC before nSLEEP (VREF floats until then), pull PA11/BUS_THR
+  in firmware on non-hub boards, keep PB0 digital (shares ADC1_IN6 with PA6). Bring-up: check
+  each lane's − rails are isolated from other lanes and GND, or ITRIP reads low.
+
 ## Open items
 
 1. **Controller hub PCB:** next. Inputs for the Märklin 1594 (3 leads, wiring unknown),
@@ -625,13 +689,13 @@ Fix lane 4's left rail joints first.
      origin on Edge.Cuts. Mounting holes at a fixed pitch so the chain lines up.
 4. **Before ordering**, check on Mouser:
    - case sizes of EEE-FK1H470P / EEE-FK1H221P;
-   - the XAL6060-103 Isat (needs > 3.6 A, the buck's max current limit);
+   - the L101 Isat (needs > 6.3 A, the DCP3603's max peak limit; SRP5030HMCT-6R8M has 7.5 A);
    - the 1210 22 µF / 25 V part number.
 5. **D101 position:** the user moved the TVS ahead of F101, to keep ESD from blowing the
    fuse. Claude's view: ESD can't blow a 10 A blade fuse (an 8 kV pulse is about
    1e-4 A²s against the fuse's tens of A²s), and with the TVS ahead of the fuse a TVS
    that fails short (wrong PSU, long overvoltage) shorts the PSU with no fuse to clear
-   it. Fuse first, then the TVS, is the usual order. Not decided.
+   it. Fuse first, then the TVS, is the usual order. **Resolved: the PCB has D101 after F101 (on VIN_F).**
 6. **Control module side:**
    - Dupont jumpers from the master's J401 pins 1-8 to J1 + J302 (1×2 and 1×6 housings);
    - a `power_link` node class;
@@ -642,21 +706,22 @@ Fix lane 4's left rail joints first.
 
 | Ref (lane x2) | Part | MPN |
 |---|---|---|
-| U201/U301 | Motor driver | TI DRV8874PWPR |
+| U201/U301 | Motor driver (3.5 A) | TI DRV8876PWPR (not the DRV8876N) |
+| R201/R301 | IPROPI 1.5 k 1 % 0402 (ITRIP 0.67 A/V) | — |
 | L201/L301 | 47 µH, Irms 5.7 A, Isat 6.8 A (-30 %), 67 mΩ max, molded | Abracon AMDLA1306S-470MT |
 | R205/206/305/306 | 15 mΩ 1 % 1 W 2512 | Vishay WSL2512R0150FEA |
 | U202/203/302/303 | Current-sense amplifier | TI INA186A2IDCKR |
 | C203/C303 | 100 µF 50 V hybrid | Panasonic EEH-ZA1H101P |
-| C202, C207, C208 (+3xx), C102 | 10 µF 50 V X7R 1210 | Murata GRM32ER71H106KA12L |
+| C202, C207, C208 (+3xx), C102 | 10 µF 50 V X7R 1210 (7 per board) | Taiyo Yuden UMK325AB7106KMHP (rev 8; Murata GRM32ER71H106KA12L before) |
 | C209/C309 | 47 µF 50 V electrolytic (damper) | Panasonic EEE-FK1H470P (check size) |
 | R204/R304 | 1.0 Ω 1206 (damper) | — |
-| D201/202/301/302 | TVS 24 V bidirectional, SMA | Littelfuse SMAJ24CA |
+| D201/202/301/302 | TVS 24 V **unidirectional**, SMA, cathode (band) on FEED, anode on GND. FEED never goes negative unless a lane is driven in reverse (rev 8) | SMAJ24A: owned, 20 (R+O, LCSC C19077541, incl. one desoldered); was SMAJ24CA |
 | J201/J301, J202/J302 | Track terminals, 2-pole 5.0 mm each: J201 = A+ (FEED_A) / A- (RET), J202 = B+ (FEED_B) / B- (RET) | Same Sky TB002-500-02BE (PersonalLib:CUI_TB002-500-02BE) |
 | TP201–203/301–303 | Test points | — |
 | TP2–TP5 | Spare-GPIO solder pads, 2.0 mm round SMD (TestPoint_Pad_D2.0mm) | — |
 | Q101 | P-FET reverse protection | Infineon IPD50P04P4L11ATMA2 |
-| D101 | TVS SMB bidirectional | Littelfuse SMBJ24CA |
-| D102 | Zener 12 V SOD-123 | onsemi MMSZ5242BT1G |
+| D101 | TVS SMB bidirectional (must stay bidirectional: it sits before Q101) | Littelfuse SMBJ24CA, Mouser 576-SMBJ24CA (buy: 5 + spares) |
+| D102 | Zener 12 V SOD-123 (owned: 50 from LCSC 2026-02-28, C48587205) | FOSAN BZT52C12-6AF (was MMSZ5242BT1G) |
 | C101 | 220 µF 50 V | Panasonic EEE-FK1H221P (check size) |
 | J101 | Power terminal 2-pole 5.0 mm | Same Sky TB002-500-02BE (PersonalLib:CUI_TB002-500-02BE) |
 | F101 + fuse | Mini blade holder + 10 A ATM fuse | Keystone 3568 + Littelfuse 0297010.WXNV |
@@ -667,10 +732,11 @@ Fix lane 4's left rail joints first.
 | TP101-TP104 | THT probe pads 24V, 5V, 3V3, GND (2 mm pad, 1 mm hole, multimeter tip) | — |
 | MCU sheet | As the template; C1/C8 2.2 µF | Murata GRM155R61A225KE95D |
 | **Master board only** | | |
-| U101 | 5 V buck, 2 A | TI LMR36520ADDAR |
-| L101 | 10 µH | Coilcraft XAL6060-103MEB (check Isat) |
-| C104 / C105 | 10 µF 50 V 1210 / 220 nF 50 V 0603 | Murata GRM32ER71H106KA12L / GRM188R71H224KAC4D |
-| C108 / C109 | 22 µF 25 V 1210 | Murata GRM32ER71E226KE15L (check) |
+| U101 | 5 V buck, 3 A, 36 V, 500 kHz forced PWM, SOT23-6 | ST DCP3603ANDMR (Mouser 511-DCP3603ANDMR) |
+| L101 | 6.8 µH, Isat 7.5 A, Irms 6.6 A | Bourns SRP5030HMCT-6R8M |
+| R104 / R105 | 73.2 k / 15 k 1 % 0402 (feedback) | — |
+| C104 / C105 | 10 µF 50 V 1210 / 220 nF 50 V 0603 | Taiyo Yuden UMK325AB7106KMHP / Murata GRM188R71H224KAC4D |
+| C108 / C109 | 22 µF 25 V X7R 1210 | Taiyo Yuden TMK325B7226KM-PR (rev 8; Murata GRM32ER71E226KE15L is EOL) |
 | U102 | 3V3 LDO | ST LDL1117S33R |
 | D103 | Schottky 40 V 3 A | Nexperia PMEG4030ER |
 | F103 | PTC 0.2 A hold (hub feed) | Bourns MF-NSMF020-2 |
@@ -679,7 +745,9 @@ Fix lane 4's left rail joints first.
 | J2 | 2×5 1.27 mm THT male header, ARM Cortex 10-pin SWD (debug) | any 2×5 1.27 mm THT pin header; check the pin pitch and pad size against the chosen part |
 | **Hub-port board only** | | |
 | J405 | RJ45 (to the hub), unshielded, tab down | Adam Tech MTJ-889X1 (PersonalLib:RJ45_AdamTech_MTJ-889X1_Horizontal) |
-| U401 | RS-485 receiver | TI THVD1450DR |
+| U401 | RS-485 receiver | MaxLinear MXL83112E-ADA-R |
+| U402 | RS-485 driver, return channel to the hub | MaxLinear MXL83112E-ADA-R |
+| R416 / C402 | 10k DI pull-up / 100 nF decoupling | — |
 | R409 | 120 Ω 0603 termination | — |
 
 ## Pin check (netlist vs datasheet, 2026-12-03)
@@ -697,9 +765,13 @@ not against symbol names:
 - 2026-12-04 additions:
   - LMR36510 (SNVSBD7B Table 5-1: 1 PGND, 2 VIN, 3 EN, 4 PG, 5 FB, 6 VCC, 7 BOOT, 8 SW, plus pad);
   - LMR36520 (SNVSBF0C Table 5-1: identical pinout, so the LMR36510 symbol is reused);
+  - rev 8: LMR33640 (SNVSB99C Table 6-1: same 1 PGND … 8 SW + pad as AGND) and DRV8876
+    (same pin table as the DRV8874); rev 9: DCP3603ANDMR (DS15056 Table 2: 1 BOOT, 2 GND, 3 FB, 4 EN, 5 VIN, 6 SW; LMR50410 symbol has the same pinout);
   - LDL1117 (DS12022 Table 1: 1 GND, 2 VOUT/tab, 3 VIN);
   - THVD1450 D package (SLLSEY3E: 1 R, 2 /RE, 3 DE, 4 D, 5 GND, 6 A, 7 B, 8 VCC):
-    receiver with /RE = DE = D = GND, driver with /RE = DE = 3V3.
+    receiver with /RE = DE = D = GND, driver with /RE = DE = 3V3. Rev 9: MXL83112E
+    (MaxLinear 276DSR00 Table 12: same 1 RO, 2 /RE, 3 DE, 4 DI, 5 GND, 6 A, 7 B, 8 VCC),
+    THVD1450D symbol reused. DI has no internal pull-up; here it is tied to GND anyway.
 
 The INA186 symbol is new in PersonalLib (`INA186xxDCK`), built from the datasheet pin
 table. The library backup is `PersonalLib.kicad_sym.bak-2026-12-03`.

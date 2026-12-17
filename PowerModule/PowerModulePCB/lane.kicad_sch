@@ -12,7 +12,7 @@
 		(comment 1 "Feed B is optional (second track feed near start/finish).")
 		(comment 2 "ITRIP set per lane by the MCU DAC (VREF); nFAULT to the MCU.")
 		(comment 3 "Feed A and feed B currents: 15 mOhm + INA186A2 each, bidirectional.")
-		(comment 4 "DRV8874 as a synchronous buck + LC filter; the lane return runs through OUT2.")
+		(comment 4 "DRV8876 as a synchronous buck + LC filter; the lane return runs through OUT2.")
 	)
 	(lib_symbols
 		(symbol "Connector:Screw_Terminal_01x02"
@@ -1600,6 +1600,160 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Diode:SMAJ24A"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "SMAJ24A"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" "Diode_SMD:D_SMA"
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://www.littelfuse.com/media?resourcetype=datasheets&itemid=75e32973-b177-4ee3-a0ff-cedaf1abdb93&filename=smaj-datasheet"
+				(at -1.27 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "400W unidirectional Transient Voltage Suppressor, 24.0Vr, SMA(DO-214AC)"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "unidirectional diode TVS voltage suppressor"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "D*SMA*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "SMAJ24A_0_1"
+				(polyline
+					(pts
+						(xy -0.762 1.27) (xy -1.27 1.27) (xy -1.27 -1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 1.27) (xy 1.27 -1.27) (xy -1.27 0) (xy 1.27 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "SMAJ24A_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 2.54)
+					(name "A1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "A2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "PersonalLib:DRV8876PWPR"
 			(exclude_from_sim no)
 			(in_bom yes)
@@ -2648,7 +2802,7 @@
 		)
 		(uuid "eb5d79ce-4684-4991-ade9-ff6cef3a4af6")
 	)
-	(text "Motor driver = synchronous buck (DRV8874, PWM mode)"
+	(text "Motor driver = synchronous buck (DRV8876, PWM mode)"
 		(exclude_from_sim no)
 		(at 27.62 84.77 0)
 		(effects
@@ -2659,7 +2813,7 @@
 		)
 		(uuid "32ad094b-284d-44e0-aeed-685b6b8bb54f")
 	)
-	(text "IPROPI is not on the ADC (no free channel): the DRV still uses it for ITRIP.\nThe shunts measure the lane current; TP201/TP301 are for checking ITRIP on the bench.\nC6 = 1 nF (1.8 us): only a short filter, a bigger cap slows ITRIP (datasheet)."
+	(text "IPROPI is not on the ADC (no free channel): the DRV still uses it for ITRIP.\nThe shunts measure the lane current; TP201/TP301 are for checking ITRIP on the bench.\nC6 = 1 nF (1.5 us): only a short filter, a bigger cap slows ITRIP (datasheet)."
 		(exclude_from_sim no)
 		(at 32.004 206.502 0)
 		(effects
@@ -2670,7 +2824,7 @@
 		)
 		(uuid "4d8dfdb4-c698-4bd0-ad42-a563b0c7b617")
 	)
-	(text "LC: 47 uH + ~8 uF (2x10 uF at 24 V bias) -> f0 ~ 8.2 kHz, Z0 ~ 2.4 Ohm.\nR4+C9 = parallel RC damper (Cd ~ 6xC, Rd + ESR ~ 0.5 Z0): no ringing with\nno car / light car. fPWM 100 kHz: ~43 dB, ripple ~1.3 A pp worst case,\nIpk = ITRIP (max 3.0 A in firmware) + 0.65 A < Isat 6.8 A (AMDLA1306S-470MT)."
+	(text "LC: 47 uH + ~8 uF (2x10 uF at 24 V bias) -> f0 ~ 8.2 kHz, Z0 ~ 2.4 Ohm.\nR4+C9 = parallel RC damper (Cd ~ 6xC, Rd + ESR ~ 0.5 Z0): no ringing with\nno car / light car. fPWM 100 kHz: ~43 dB, ripple ~1.3 A pp worst case,\nIpk = ITRIP (2.2 A ceiling) + 0.65 A = 2.85 A < DRV8876 OCP 3.5 A min, < Isat 6.8 A (AMDLA1306S-470MT)."
 		(exclude_from_sim no)
 		(at 31.75 197.612 0)
 		(effects
@@ -2703,7 +2857,7 @@
 		)
 		(uuid "795cd272-c9ef-4947-9a95-ae64bbb25775")
 	)
-	(text "PMODE = 3V3 -> PWM mode: IN1=1/IN2=0 drive, IN1=1/IN2=1 brake (low sides on),\nIN1=0/IN2=0 coast (Hi-Z). PWM on IN2 with IN1 high = synchronous buck on OUT1.\nOUT2 stays low = lane return (both - rails). IPROPI senses only the LOW-side FETs,\nso the return MUST run through OUT2 or the hardware current limit sees nothing.\nITRIP = VREF / (1.8k x 450uA/A) = 1.23 A/V  (DAC 3.3 V -> 4.0 A).\nR3 IMODE: 0R = fixed off-time + auto retry (allows 100 % duty).\n20k = cycle-by-cycle + nFAULT pulses as \"chopping\" flag."
+	(text "PMODE = 3V3 -> PWM mode: IN1=1/IN2=0 drive, IN1=1/IN2=1 brake (low sides on),\nIN1=0/IN2=0 coast (Hi-Z). PWM on IN2 with IN1 high = synchronous buck on OUT1.\nOUT2 stays low = lane return (both - rails). IPROPI senses only the LOW-side FETs,\nso the return MUST run through OUT2 or the hardware current limit sees nothing.\nITRIP = VREF / (1.5k x 1000uA/A) = 0.67 A/V  (DAC 3.3 V -> 2.2 A ceiling).\nR3 IMODE: 0R = fixed off-time + auto retry (allows 100 % duty).\n20k = cycle-by-cycle + nFAULT pulses as \"chopping\" flag."
 		(exclude_from_sim no)
 		(at 31.242 181.864 0)
 		(effects
@@ -4769,7 +4923,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:D_TVS")
+		(lib_id "Diode:SMAJ24A")
 		(at 328.93 143.51 270)
 		(unit 1)
 		(body_style 1)
@@ -4790,7 +4944,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "SMAJ24CA"
+		(property "Value" "SMAJ24A"
 			(at 331.724 142.494 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -4812,7 +4966,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.littelfuse.com/media?resourcetype=datasheets&itemid=75e32973-b177-4ee3-a0ff-cedaf1abdb93&filename=smaj-datasheet"
 			(at 328.93 143.51 0)
 			(hide yes)
 			(show_name no)
@@ -4823,7 +4977,7 @@
 				)
 			)
 		)
-		(property "Description" "Bidirectional transient-voltage-suppression diode"
+		(property "Description" "400 W unidirectional TVS, 24 V standoff, SMA. Cathode (band, pin 1) on FEED"
 			(at 328.93 143.51 0)
 			(hide yes)
 			(show_name no)
@@ -4834,7 +4988,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Littelfuse"
+		(property "Manufacturer" "R+O (owned) / Littelfuse"
 			(at 328.93 143.51 0)
 			(hide yes)
 			(show_name no)
@@ -4845,7 +4999,7 @@
 				)
 			)
 		)
-		(property "MPN" "SMAJ24CA"
+		(property "MPN" "SMAJ24A"
 			(at 328.93 143.51 0)
 			(hide yes)
 			(show_name no)
@@ -5376,7 +5530,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:D_TVS")
+		(lib_id "Diode:SMAJ24A")
 		(at 309.88 143.51 270)
 		(unit 1)
 		(body_style 1)
@@ -5397,7 +5551,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "SMAJ24CA"
+		(property "Value" "SMAJ24A"
 			(at 312.674 142.494 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5419,7 +5573,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.littelfuse.com/media?resourcetype=datasheets&itemid=75e32973-b177-4ee3-a0ff-cedaf1abdb93&filename=smaj-datasheet"
 			(at 309.88 143.51 0)
 			(hide yes)
 			(show_name no)
@@ -5430,7 +5584,7 @@
 				)
 			)
 		)
-		(property "Description" "Bidirectional transient-voltage-suppression diode"
+		(property "Description" "400 W unidirectional TVS, 24 V standoff, SMA. Cathode (band, pin 1) on FEED"
 			(at 309.88 143.51 0)
 			(hide yes)
 			(show_name no)
@@ -5441,7 +5595,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Littelfuse"
+		(property "Manufacturer" "R+O (owned) / Littelfuse"
 			(at 309.88 143.51 0)
 			(hide yes)
 			(show_name no)
@@ -5452,7 +5606,7 @@
 				)
 			)
 		)
-		(property "MPN" "SMAJ24CA"
+		(property "MPN" "SMAJ24A"
 			(at 309.88 143.51 0)
 			(hide yes)
 			(show_name no)
@@ -6255,7 +6409,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "DRV8874PWPR"
+		(property "Value" "DRV8876PWPR"
 			(at 76.454 159.004 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6310,7 +6464,7 @@
 				)
 			)
 		)
-		(property "MPN" "DRV8874PWPR"
+		(property "MPN" "DRV8876PWPR"
 			(at 64.77 144.78 0)
 			(hide yes)
 			(show_name no)
@@ -7368,7 +7522,7 @@
 				(justify left)
 			)
 		)
-		(property "Manufacturer" "Murata"
+		(property "Manufacturer" "Taiyo Yuden"
 			(at 99.06 142.24 0)
 			(hide yes)
 			(show_name no)
@@ -7379,7 +7533,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM32ER71H106KA12L"
+		(property "MPN" "UMK325AB7106KMHP"
 			(at 99.06 142.24 0)
 			(hide yes)
 			(show_name no)
@@ -7431,7 +7585,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1.8k 1%"
+		(property "Value" "1.5k 1%"
 			(at 125.222 165.1 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -7654,7 +7808,7 @@
 				(justify left)
 			)
 		)
-		(property "Manufacturer" "Murata"
+		(property "Manufacturer" "Taiyo Yuden"
 			(at 54.61 102.87 0)
 			(hide yes)
 			(show_name no)
@@ -7665,7 +7819,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM32ER71H106KA12L"
+		(property "MPN" "UMK325AB7106KMHP"
 			(at 54.61 102.87 0)
 			(hide yes)
 			(show_name no)
@@ -9244,7 +9398,7 @@
 				(justify left)
 			)
 		)
-		(property "Manufacturer" "Murata"
+		(property "Manufacturer" "Taiyo Yuden"
 			(at 110.49 142.24 0)
 			(hide yes)
 			(show_name no)
@@ -9255,7 +9409,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM32ER71H106KA12L"
+		(property "MPN" "UMK325AB7106KMHP"
 			(at 110.49 142.24 0)
 			(hide yes)
 			(show_name no)

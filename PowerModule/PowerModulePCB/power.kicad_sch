@@ -10,7 +10,7 @@
 		(rev "A")
 		(company "TimeTaker")
 		(comment 1 "5V_BUS (after D103) on the side bus: control module J1 and the hub port.")
-		(comment 2 "Master only: LMR36520 5 V / 2 A buck, LDL1117 3V3 for all three boards,")
+		(comment 2 "Master only: DCP3603ANDMR 5 V buck (3 A part, 1.6 A worst case), LDL1117 3V3 for all three boards,")
 		(comment 3 "bulk caps and the VM sense divider.")
 		(comment 4 "Every board: 24 V input with blade fuse, TVS, reverse-polarity P-FET,")
 	)
@@ -2430,6 +2430,218 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Regulator_Switching:LMR50410"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "U"
+				(at -10.16 11.43 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "LMR50410"
+				(at -10.16 8.89 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
+				(at 0 -12.7 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(italic yes)
+					)
+				)
+			)
+			(property "Datasheet" "http://www.ti.com/lit/ds/symlink/lmr50410.pdf"
+				(at -10.16 11.43 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Simple Switcher Buck Regulator, Vin=4-36V, Iout=1A, Adjustable output voltage, SOT-23-6 package"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "simple-switcher buck step-down voltage-regulator"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "SOT?23*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "LMR50410_0_1"
+				(rectangle
+					(start -10.16 7.62)
+					(end 10.16 -7.62)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "LMR50410_1_1"
+				(pin input line
+					(at 12.7 5.08 180)
+					(length 2.54)
+					(name "CB"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 -10.16 90)
+					(length 2.54)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at 12.7 -5.08 180)
+					(length 2.54)
+					(name "FB"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -12.7 0 0)
+					(length 2.54)
+					(name "EN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at -12.7 5.08 0)
+					(length 2.54)
+					(name "VIN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin output line
+					(at 12.7 0 180)
+					(length 2.54)
+					(name "SW"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Transistor_FET:Q_PMOS_GDS"
 			(pin_names
 				(offset 0)
@@ -3463,7 +3675,7 @@
 		)
 		(uuid "f4ca9e88-a12f-4b59-920f-c91d7e836392")
 	)
-	(text "5 V buck, 2 A (master board only)"
+	(text "5 V buck, DCP3603ANDMR (master board only)"
 		(exclude_from_sim no)
 		(at 59.37 140.24 0)
 		(effects
@@ -3496,7 +3708,7 @@
 		)
 		(uuid "856ee661-a86f-4c4e-a73d-ff6a40c6cf3d")
 	)
-	(text "F101: replaceable 10 A mini blade fuse (ATM). Board load is at most ~7.5 A (both lanes at ITRIP + 5 V buck).\nD101: bidirectional TVS, 38.9 V clamp at Ipp, below the DRV8874 VM abs max of 40 V. All 24 V caps are 50 V.\nQ101 blocks reverse polarity: the body diode conducts first, then D102/R101 set Vgs = -12 V (max -16 V)."
+	(text "F101: replaceable 10 A mini blade fuse (ATM). Board load is at most ~5 A (both lanes at the 2.2 A ITRIP ceiling + 5 V buck).\nD101: bidirectional TVS, 38.9 V clamp at Ipp, below the DRV8876 VM abs max of 40 V. All 24 V caps are 50 V.\nQ101 blocks reverse polarity: the body diode conducts first, then D102/R101 set Vgs = -12 V (max -16 V)."
 		(exclude_from_sim no)
 		(at 85.852 114.554 0)
 		(effects
@@ -3529,7 +3741,7 @@
 		)
 		(uuid "8ef306dd-68d8-4d5e-ad58-ee62b7c80c2f")
 	)
-	(text "LMR36520 per datasheet Table 8-1 (5 V, 400 kHz): L 10 uH, COUT 2x22 uF, RFBT 100k / RFBB 24.9k, no CFF.\nCIN: 10 uF 50 V (datasheet minimum 4.7 uF ceramic) + 220 nF at the pins. EN tied to VIN (EN abs max 70.3 V).\n5 V budget: control module up to 1.2 A + 3V3 LDO ~0.2 A + hub 0.2 A = 1.6 A. Current limit 2.4 A min, 3 A typ."
+	(text "DCP3603ANDMR (ST DS15056 Table 1, 5 V at 500 kHz): L 6.8 uH, COUT 2x22 uF (C108, C109), R1 73.2k / R2 15k (VFB 0.85 V), CBOOT 100 nF, no CFF (internal compensation).\nL101 SRP5030HMCT-6R8M: Isat 7.5 A > ILIM_HS max 6.3 A, Irms 6.6 A, DCR 50 mOhm max; ripple 1.2 A pp at 24 V in.\nCIN: 10 uF 50 V + 220 nF 50 V (ST asks 2.2 uF). EN tied to VIN (EN abs max VIN + 0.3 V, must not float). LNM = forced PWM.\nVIN 36 V max (38 V abs). SOT23-6 has no thermal pad (117 C/W): give GND pin 2 and VIN/SW wide copper with vias."
 		(exclude_from_sim no)
 		(at 68.326 208.534 0)
 		(effects
@@ -3630,12 +3842,6 @@
 		(uuid "1f940b11-41ee-4ddb-9095-f813b0566a41")
 	)
 	(junction
-		(at 111.76 187.96)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "207fd65e-e319-4c9d-af02-0892efbb9432")
-	)
-	(junction
 		(at 328.93 166.37)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3731,20 +3937,6 @@
 		(color 0 0 0 0)
 		(uuid "e0b5b390-26b8-4e68-a82a-fabd2c6f65c0")
 	)
-	(no_connect
-		(at 121.92 181.61)
-		(uuid "75e14e53-648b-4524-b4ca-c3563efe165b")
-	)
-	(wire
-		(pts
-			(xy 97.79 176.53) (xy 101.6 176.53)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "0224e3d4-6d1c-40ef-b9df-4de79e08b0b2")
-	)
 	(wire
 		(pts
 			(xy 317.5 66.04) (xy 317.5 68.58)
@@ -3754,16 +3946,6 @@
 			(type default)
 		)
 		(uuid "05115fea-1e07-42b6-b076-5cf8a5e15d74")
-	)
-	(wire
-		(pts
-			(xy 81.28 181.61) (xy 101.6 181.61)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "05a95829-5465-4982-b3e6-103cb5b4eceb")
 	)
 	(wire
 		(pts
@@ -3917,6 +4099,16 @@
 	)
 	(wire
 		(pts
+			(xy 124.46 179.07) (xy 130.81 179.07)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3083da11-9065-42dd-80cb-fc930b2c40bd")
+	)
+	(wire
+		(pts
 			(xy 185.42 176.53) (xy 185.42 173.99)
 		)
 		(stroke
@@ -3947,6 +4139,16 @@
 	)
 	(wire
 		(pts
+			(xy 97.79 176.53) (xy 99.06 176.53)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4868af72-f4e7-426a-bf8a-34f62edda948")
+	)
+	(wire
+		(pts
 			(xy 294.64 168.91) (xy 294.64 166.37)
 		)
 		(stroke
@@ -3954,16 +4156,6 @@
 			(type default)
 		)
 		(uuid "4987d3e3-e280-4589-94cc-354dbfa284ba")
-	)
-	(wire
-		(pts
-			(xy 81.28 181.61) (xy 81.28 187.96)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "49f17da2-13cc-4a4c-9512-248fdb3b76cf")
 	)
 	(wire
 		(pts
@@ -4004,6 +4196,16 @@
 			(type default)
 		)
 		(uuid "5f09053b-e676-4615-99be-adb5c46b6e61")
+	)
+	(wire
+		(pts
+			(xy 124.46 173.99) (xy 124.46 176.53)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5fdf055d-a119-4fab-a6d4-666618437be0")
 	)
 	(wire
 		(pts
@@ -4127,26 +4329,6 @@
 	)
 	(wire
 		(pts
-			(xy 81.28 193.04) (xy 81.28 195.58)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "85cd7aa3-487a-424e-8659-a99141231931")
-	)
-	(wire
-		(pts
-			(xy 111.76 187.96) (xy 114.3 187.96)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "8627679c-14b6-4681-8e04-aed858603152")
-	)
-	(wire
-		(pts
 			(xy 165.1 78.74) (xy 165.1 81.28)
 		)
 		(stroke
@@ -4214,6 +4396,16 @@
 			(type default)
 		)
 		(uuid "9d1f2e02-5c94-4b43-95d4-7b2450a01a76")
+	)
+	(wire
+		(pts
+			(xy 97.79 171.45) (xy 99.06 171.45)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "9d1f6ddc-36ca-447e-a3fe-330d1dabd6db")
 	)
 	(wire
 		(pts
@@ -4317,6 +4509,16 @@
 	)
 	(wire
 		(pts
+			(xy 124.46 179.07) (xy 124.46 181.61)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "bfaf102b-d3bb-4970-a2ec-4585c30bb97e")
+	)
+	(wire
+		(pts
 			(xy 153.67 173.99) (xy 153.67 176.53)
 		)
 		(stroke
@@ -4337,16 +4539,6 @@
 	)
 	(wire
 		(pts
-			(xy 114.3 186.69) (xy 114.3 187.96)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "cd92e20f-85bd-4794-9a78-bcca849ed1de")
-	)
-	(wire
-		(pts
 			(xy 172.72 176.53) (xy 172.72 173.99)
 		)
 		(stroke
@@ -4357,13 +4549,13 @@
 	)
 	(wire
 		(pts
-			(xy 97.79 171.45) (xy 101.6 171.45)
+			(xy 123.19 171.45) (xy 124.46 171.45)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "d7b96002-8074-4097-bc5e-7103e5877093")
+		(uuid "d014b3af-0488-4b18-a0b6-26cf9b366d5a")
 	)
 	(wire
 		(pts
@@ -4427,16 +4619,6 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 179.07) (xy 130.81 179.07)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e5bf130a-4de5-418c-882e-d27b8b0359db")
-	)
-	(wire
-		(pts
 			(xy 130.81 166.37) (xy 130.81 163.83)
 		)
 		(stroke
@@ -4464,16 +4646,6 @@
 			(type default)
 		)
 		(uuid "eb6471bc-ff08-4957-b82c-6670a24dd7c8")
-	)
-	(wire
-		(pts
-			(xy 123.19 171.45) (xy 121.92 171.45)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ef72a543-18fe-4ae4-ade9-623c4c902b5a")
 	)
 	(wire
 		(pts
@@ -4507,13 +4679,13 @@
 	)
 	(wire
 		(pts
-			(xy 121.92 173.99) (xy 138.43 173.99)
+			(xy 124.46 173.99) (xy 138.43 173.99)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "f5b4ab08-f7b3-4e94-af43-8a63cde3db62")
+		(uuid "f5ba505e-c61d-4ec9-a694-3397156564ee")
 	)
 	(wire
 		(pts
@@ -4584,16 +4756,6 @@
 			(justify left bottom)
 		)
 		(uuid "e38b3f45-6af0-4cfe-aee5-41c67aae5334")
-	)
-	(label "VCC5"
-		(at 92.71 181.61 180)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "ea06a502-c76d-4b1c-a97e-e0dee3061376")
 	)
 	(label "BOOT5"
 		(at 130.81 163.83 180)
@@ -4880,7 +5042,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "24.9k 1%"
+		(property "Value" "15k 1%"
 			(at 156.21 190.5 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -5095,7 +5257,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Murata"
+		(property "Manufacturer" "Taiyo Yuden"
 			(at 195.58 83.82 0)
 			(hide yes)
 			(show_name no)
@@ -5106,7 +5268,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM32ER71H106KA12L"
+		(property "MPN" "UMK325AB7106KMHP"
 			(at 195.58 83.82 0)
 			(hide yes)
 			(show_name no)
@@ -5535,7 +5697,7 @@
 				(justify left)
 			)
 		)
-		(property "Manufacturer" "Murata"
+		(property "Manufacturer" "Taiyo Yuden"
 			(at 172.72 179.07 0)
 			(hide yes)
 			(show_name no)
@@ -5546,7 +5708,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM32ER71E226KE15L"
+		(property "MPN" "TMK325B7226KM-PR"
 			(at 172.72 179.07 0)
 			(hide yes)
 			(show_name no)
@@ -5921,7 +6083,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100k 1%"
+		(property "Value" "73.2k 1%"
 			(at 156.21 180.34 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6432,7 +6594,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "10uH"
+		(property "Value" "6.8uH"
 			(at 144.78 177.546 90)
 			(show_name no)
 			(do_not_autoplace no)
@@ -6443,7 +6605,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Inductor_SMD:L_Coilcraft_XAL6060-XXX"
+		(property "Footprint" "PersonalLib:L_Bourns_SRP5030HMCT"
 			(at 142.24 173.99 0)
 			(hide yes)
 			(show_name no)
@@ -6476,7 +6638,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Coilcraft"
+		(property "Manufacturer" "Bourns"
 			(at 142.24 173.99 0)
 			(hide yes)
 			(show_name no)
@@ -6487,7 +6649,7 @@
 				)
 			)
 		)
-		(property "MPN" "XAL6060-103MEB"
+		(property "MPN" "SRP5030HMCT-6R8M"
 			(at 142.24 173.99 0)
 			(hide yes)
 			(show_name no)
@@ -7232,109 +7394,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:C_Small")
-		(at 81.28 190.5 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "67e9f79c-83d2-434d-b32a-eb18b2c6ab62")
-		(property "Reference" "C106"
-			(at 85.09 189.23 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "1uF"
-			(at 85.09 191.77 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 81.28 190.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 81.28 190.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Unpolarized capacitor, small symbol"
-			(at 81.28 190.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Voltage" "16V"
-			(at 85.09 194.31 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Populate" "MASTER board only"
-			(at 81.28 190.5 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "41ac6b34-f5ee-4d9c-bbd3-ee622c9dafba")
-		)
-		(pin "2"
-			(uuid "47fa10a8-4fcb-4e44-8c08-fb480c950484")
-		)
-		(instances
-			(project "PowerModule"
-				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31/dc2d6076-2936-4e42-a763-b9c327fcd78a"
-					(reference "C106")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:+5V")
 		(at 294.64 166.37 0)
 		(unit 1)
@@ -8001,6 +8060,28 @@
 				(justify left)
 			)
 		)
+		(property "MPN" "0603X106M160NT"
+			(at 328.93 171.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Manufacturer" "Fenghua (FH)"
+			(at 328.93 171.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(property "Populate" "MASTER board only"
 			(at 328.93 171.45 0)
 			(hide yes)
@@ -8296,7 +8377,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "onsemi"
+		(property "Manufacturer" "FOSAN"
 			(at 165.1 83.82 0)
 			(hide yes)
 			(show_name no)
@@ -8307,7 +8388,7 @@
 				)
 			)
 		)
-		(property "MPN" "MMSZ5242BT1G"
+		(property "MPN" "BZT52C12-6AF"
 			(at 165.1 83.82 0)
 			(hide yes)
 			(show_name no)
@@ -8413,7 +8494,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Regulator_Switching:LMR36510ADDA")
+		(lib_id "Regulator_Switching:LMR50410")
 		(at 111.76 176.53 0)
 		(unit 1)
 		(body_style 1)
@@ -8434,7 +8515,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "LMR36520ADDAR"
+		(property "Value" "DCP3603ANDMR"
 			(at 103.886 165.354 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -8445,7 +8526,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_SO:Texas_HTSOP-8-1EP_3.9x4.9mm_P1.27mm_EP2.95x4.9mm_Mask2.4x3.1mm_ThermalVias"
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
 			(at 111.76 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -8456,7 +8537,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "http://www.ti.com/lit/ds/symlink/lmr36510.pdf"
+		(property "Datasheet" "https://www.st.com/resource/en/datasheet/dcp3603.pdf"
 			(at 111.76 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -8467,7 +8548,7 @@
 				)
 			)
 		)
-		(property "Description" "Synchronous buck, 4.2-65 V in, 2 A, HSOIC-8 (pinout = LMR36510)"
+		(property "Description" "36 V 3 A synchronous buck, 500 kHz, forced PWM (LNM), VFB 0.85 V, SOT23-6L"
 			(at 111.76 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -8478,7 +8559,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Texas Instruments"
+		(property "Manufacturer" "STMicroelectronics"
 			(at 111.76 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -8489,7 +8570,7 @@
 				)
 			)
 		)
-		(property "MPN" "LMR36520ADDAR"
+		(property "MPN" "DCP3603ANDMR"
 			(at 111.76 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -8512,31 +8593,22 @@
 			)
 		)
 		(pin "1"
-			(uuid "060f6337-305f-4e3b-9de8-a8b4cf710a12")
+			(uuid "e32dbecd-55d7-4fc5-ad86-a7614c10f3c1")
 		)
 		(pin "2"
-			(uuid "1a888550-f9a9-468e-89a8-12a23a9c794d")
+			(uuid "d3077431-a48c-42ad-8626-b9bc79471f92")
 		)
 		(pin "3"
-			(uuid "6f10b208-f6e5-4cff-b550-9527fee221eb")
+			(uuid "92c9743a-3624-4266-bfea-423275759b9f")
 		)
 		(pin "4"
-			(uuid "b9070887-8852-430e-8c36-cef557433cb1")
+			(uuid "143d24e4-aa0d-4c0c-949d-8c2a72e5cbb7")
 		)
 		(pin "5"
-			(uuid "0145cf3c-b3cd-4e99-826b-438d582bfaa7")
+			(uuid "81cfc4f0-1eba-42b3-acaa-a729286b8bae")
 		)
 		(pin "6"
-			(uuid "3a467cab-895a-481f-a766-699dcf7e83c2")
-		)
-		(pin "7"
-			(uuid "eac4d156-2764-407a-bc13-c7fd09f4c872")
-		)
-		(pin "8"
-			(uuid "ec2965c1-e676-4ef6-88c6-e00c81fe3255")
-		)
-		(pin "9"
-			(uuid "2c7cff85-dacd-43e8-896a-1d63c26755e4")
+			(uuid "5f4b11c3-1b88-46c8-91b8-56444d9e8f27")
 		)
 		(instances
 			(project "PowerModule"
@@ -9611,85 +9683,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:GND")
-		(at 81.28 195.58 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "c455a2af-02b6-4365-b7a4-aec01e6b5a10")
-		(property "Reference" "#PWR1023"
-			(at 81.28 195.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "GND"
-			(at 81.28 200.66 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" ""
-			(at 81.28 195.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 81.28 195.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 81.28 195.58 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "f69677e5-07b7-4688-a038-4c4a4983faf9")
-		)
-		(instances
-			(project "PowerModule"
-				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31/dc2d6076-2936-4e42-a763-b9c327fcd78a"
-					(reference "#PWR1023")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Connector:TestPoint")
 		(at 378.46 78.74 0)
 		(unit 1)
@@ -10184,7 +10177,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Murata"
+		(property "Manufacturer" "Taiyo Yuden"
 			(at 74.93 166.37 0)
 			(hide yes)
 			(show_name no)
@@ -10195,7 +10188,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM32ER71H106KA12L"
+		(property "MPN" "UMK325AB7106KMHP"
 			(at 74.93 166.37 0)
 			(hide yes)
 			(show_name no)
@@ -10572,7 +10565,7 @@
 				(justify left)
 			)
 		)
-		(property "Manufacturer" "Murata"
+		(property "Manufacturer" "Taiyo Yuden"
 			(at 185.42 179.07 0)
 			(hide yes)
 			(show_name no)
@@ -10583,7 +10576,7 @@
 				)
 			)
 		)
-		(property "MPN" "GRM32ER71E226KE15L"
+		(property "MPN" "TMK325B7226KM-PR"
 			(at 185.42 179.07 0)
 			(hide yes)
 			(show_name no)
