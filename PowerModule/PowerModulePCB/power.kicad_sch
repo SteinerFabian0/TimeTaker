@@ -3741,7 +3741,7 @@
 		)
 		(uuid "8ef306dd-68d8-4d5e-ad58-ee62b7c80c2f")
 	)
-	(text "DCP3603ANDMR (ST DS15056 Table 1, 5 V at 500 kHz): L 6.8 uH, COUT 2x22 uF (C108, C109), R1 73.2k / R2 15k (VFB 0.85 V), CBOOT 100 nF, no CFF (internal compensation).\nL101 SRP5030HMCT-6R8M: Isat 7.5 A > ILIM_HS max 6.3 A, Irms 6.6 A, DCR 50 mOhm max; ripple 1.2 A pp at 24 V in.\nCIN: 10 uF 50 V + 220 nF 50 V (ST asks 2.2 uF). EN tied to VIN (EN abs max VIN + 0.3 V, must not float). LNM = forced PWM.\nVIN 36 V max (38 V abs). SOT23-6 has no thermal pad (117 C/W): give GND pin 2 and VIN/SW wide copper with vias."
+	(text "DCP3603ANDMR (ST DS15056 Table 1, 5 V at 500 kHz): L 6.8 uH, COUT 2x22 uF (C108, C109), R1 75k / R2 15k (VFB 0.85 V, 5.10 V), CBOOT 100 nF, no CFF (internal compensation).\nL101 SRP5030HMCT-6R8M: Isat 7.5 A > ILIM_HS max 6.3 A, Irms 6.6 A, DCR 50 mOhm max; ripple 1.2 A pp at 24 V in.\nCIN: 10 uF 50 V + 220 nF 50 V (ST asks 2.2 uF). EN tied to VIN (EN abs max VIN + 0.3 V, must not float). LNM = forced PWM.\nVIN 36 V max (38 V abs). SOT23-6 has no thermal pad (117 C/W): give GND pin 2 and VIN/SW wide copper with vias."
 		(exclude_from_sim no)
 		(at 68.326 208.534 0)
 		(effects
@@ -6083,7 +6083,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "73.2k 1%"
+		(property "Value" "75k 1%"
 			(at 156.21 180.34 0)
 			(show_name no)
 			(do_not_autoplace no)

@@ -491,7 +491,10 @@ Bulk capacitance:
     pads, 6.5 mm overall; 3D model borrowed from the SRP5030T).
   - **COUT = 2 × 22 µF 25 V X7R 1210** (C108, C109). C112/C113 removed. Internal compensation:
     stay at ST's values, don't add output capacitance without checking the loop.
-  - **R1 73.2 k / R2 15 k** (R104/R105, 1 %): 0.85 V × (1 + 73.2/15) = 5.00 V. No CFF.
+  - **R1 75 k / R2 15 k** (R104/R105, 1 %): 0.85 V × (1 + 75/15) = **5.10 V**. No CFF. Was 73.2 k (5.00 V); 75 k is
+    owned stock and the extra 0.1 V is headroom against sag (decided 2026-12-17). 5V_BUS after D103 is about 4.7 V, still
+    below a laptop's VBUS, so the board does not push into the laptop; 82 k (5.50 V) was rejected for that, the 5.25 V
+    USB limit on control J1 and D406's 5.5 V rating.
   - CBOOT 100 nF (C107). No VCC pin, so C106 is gone; no PG pin.
   - CIN: 10 µF 50 V X7R + 220 nF 50 V at the pins (ST asks 2.2 µF / 50 V).
   - EN tied to VIN (EN abs max VIN + 0.3 V; must not float). Precision enable at 1.23 V.
@@ -661,6 +664,9 @@ Schematic (every IC pin vs datasheet) and layout reviewed. No electrical blocker
   as J401; it was 100.72). Bottom silk text updated to rev 9 parts. Schematic: U101
   DCP3603ANDMR, J2 Populate = master, C111 MPN, TPD1E10B06 maker TI. DRC 0 errors,
   0 unconnected, parity clean; ERC only the known SWCLK J1/J2 item.
+- **Also 2026-12-17:** R104 75 k (5.10 V). DRC exclusions in the project file for the GND
+  stitching via at (99.5, 132.2), 0.81 mm from F101's 24 V pins (F101 has a 1.0 mm local
+  clearance). All 549 vias and 72 THT pads set to "front, back and connected layers only".
 - **Left as is (reviewed):** U101 GND pin 2 has one via (no room between the FB and BOOT
   traces; the return path to C105's via is about 6 mm over In1, fine at about 0.5 A). DRV OUT2
   has 3 × 0.3 mm vias (about 1 A each at the 2.85 A peak). No series 100 Ω on the INA
@@ -734,7 +740,7 @@ Schematic (every IC pin vs datasheet) and layout reviewed. No electrical blocker
 | **Master board only** | | |
 | U101 | 5 V buck, 3 A, 36 V, 500 kHz forced PWM, SOT23-6 | ST DCP3603ANDMR (Mouser 511-DCP3603ANDMR) |
 | L101 | 6.8 µH, Isat 7.5 A, Irms 6.6 A | Bourns SRP5030HMCT-6R8M |
-| R104 / R105 | 73.2 k / 15 k 1 % 0402 (feedback) | — |
+| R104 / R105 | 75 k / 15 k 1 % 0402 (feedback, 5.10 V) | owned |
 | C104 / C105 | 10 µF 50 V 1210 / 220 nF 50 V 0603 | Taiyo Yuden UMK325AB7106KMHP / Murata GRM188R71H224KAC4D |
 | C108 / C109 | 22 µF 25 V X7R 1210 | Taiyo Yuden TMK325B7226KM-PR (rev 8; Murata GRM32ER71E226KE15L is EOL) |
 | U102 | 3V3 LDO | ST LDL1117S33R |
