@@ -6,6 +6,52 @@
 	(paper "A4")
 	(lib_symbols)
 	(sheet
+		(at 99.06 157.48)
+		(size 49.53 20.32)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "3b7d2f10-5a8e-4c61-9d2a-6f1e0c4b8a21")
+		(property "Sheetname" "Inputs"
+			(at 99.06 156.7684 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "inputs.kicad_sch"
+			(at 99.06 178.3846 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+			)
+		)
+		(instances
+			(project "ControllerHub"
+				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
 		(at 99.06 77.47)
 		(size 49.53 35.56)
 		(exclude_from_sim no)
@@ -93,52 +139,6 @@
 			(project "ControllerHub"
 				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31"
 					(page "3")
-				)
-			)
-		)
-	)
-	(sheet
-		(at 99.06 157.48)
-		(size 49.53 20.32)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(fields_autoplaced yes)
-		(stroke
-			(width 0.1524)
-			(type solid)
-		)
-		(fill
-			(color 0 0 0 0)
-		)
-		(uuid "3b7d2f10-5a8e-4c61-9d2a-6f1e0c4b8a21")
-		(property "Sheetname" "Inputs"
-			(at 99.06 156.7684 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left bottom)
-			)
-		)
-		(property "Sheetfile" "inputs.kicad_sch"
-			(at 99.06 178.3846 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left top)
-			)
-		)
-		(instances
-			(project "ControllerHub"
-				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31"
-					(page "4")
 				)
 			)
 		)
