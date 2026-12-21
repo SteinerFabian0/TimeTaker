@@ -463,7 +463,7 @@
             "fileGroup": "generated",
             "checksum": {
                 "algo": "sha256",
-                "digest": "d4c5b3f6067366d840215ad8643550da614d78263d27d254e5fe92229ceb5c76"
+                "digest": "41530474afd0cc20d9fd92307e0cf958764b937e3d3be84bd9145ef01bc7b7ef"
             },
             "file": "generated/hal/mx_usart2.c"
         },

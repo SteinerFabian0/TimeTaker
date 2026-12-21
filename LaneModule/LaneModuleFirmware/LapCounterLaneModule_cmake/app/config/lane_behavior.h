@@ -35,10 +35,6 @@
      * events, and on request the signal (lane_trace.h, laneTraceLevel). */
     #define LANE_ENABLE_SWO_TRACE                0
 
-    /* Drive TP6 (PB4, the unused SPI CS pad) low for each sample, trigger
-     * to data, so a scope sees the sample rate and the sensor latency. */
-    #define LANE_ENABLE_SCOPE_MARKER             0
-
     /* laneBenchRequest (Live Watch) provokes faults and actions for the
      * bench procedures: HardFault, hang, fatal, single sample, ... */
     #define LANE_ENABLE_BENCH_HOOKS              0
@@ -66,9 +62,6 @@
 
     /* Text trace over SWO/ITM port 0 (PB3). */
     #define LANE_ENABLE_SWO_TRACE                1
-
-    /* TP6 (PB4) low for each sample, trigger to data. */
-    #define LANE_ENABLE_SCOPE_MARKER             1
 
     /* laneBenchRequest (Live Watch) for the bench procedures. */
     #define LANE_ENABLE_BENCH_HOOKS              1

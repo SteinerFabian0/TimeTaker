@@ -36,9 +36,8 @@ extern "C" {
 #include "mx_icache.h"
 #include "mx_pwr.h"
 #include "mx_rcc.h"
-#include "mx_spi1.h"
 #include "mx_tim2.h"
-#include "mx_tim1.h"
+#include "mx_tim8.h"
 
 /* Exported types ------------------------------------------------------------*/
 /* Exported constants --------------------------------------------------------*/
@@ -102,21 +101,15 @@ extern "C" {
     ************************************************************* */
 
   /* *************************************************************
-    SPI1: No software label has been defined for this peripheral instance
-      in the STM32CubeMX2 configuration panel.
-      As a result, no aliases are generated for mx_spi1_init
-    ************************************************************* */
-
-  /* *************************************************************
     TIM2: No software label has been defined for this peripheral instance
       in the STM32CubeMX2 configuration panel.
       As a result, no aliases are generated for mx_tim2_init
     ************************************************************* */
 
   /* *************************************************************
-    TIM1: No software label has been defined for this peripheral instance
+    TIM8: No software label has been defined for this peripheral instance
       in the STM32CubeMX2 configuration panel.
-      As a result, no aliases are generated for mx_tim1_init
+      As a result, no aliases are generated for mx_tim8_init
     ************************************************************* */
 
 /* ########################################################### */
@@ -172,21 +165,15 @@ extern "C" {
     ************************************************************* */
 
   /* *************************************************************
-    SPI1: No software label has been defined for this peripheral instance
-      in the STM32CubeMX2 configuration panel.
-      As a result, no aliases are generated for mx_spi1_deinit
-    ************************************************************* */
-
-  /* *************************************************************
     TIM2: No software label has been defined for this peripheral instance
       in the STM32CubeMX2 configuration panel.
       As a result, no aliases are generated for mx_tim2_deinit
     ************************************************************* */
 
   /* *************************************************************
-    TIM1: No software label has been defined for this peripheral instance
+    TIM8: No software label has been defined for this peripheral instance
       in the STM32CubeMX2 configuration panel.
-      As a result, no aliases are generated for mx_tim1_deinit
+      As a result, no aliases are generated for mx_tim8_deinit
     ************************************************************* */
 
 /* ########################################################### */
@@ -200,9 +187,9 @@ extern "C" {
     ************************************************************* */
 
   /* *************************************************************
-    gpio_default / EXTI12: No EXTI software label has been defined for this peripheral instance
+    gpio_default / EXTI1: No EXTI software label has been defined for this peripheral instance
       in the STM32CubeMX2 configuration panel.
-      As a result, no aliases are generated for mx_gpio_default_exti12_gethandle
+      As a result, no aliases are generated for mx_gpio_default_exti1_gethandle
     ************************************************************* */
 
   /* *************************************************************
@@ -224,21 +211,15 @@ extern "C" {
     ************************************************************* */
 
   /* *************************************************************
-    SPI1: No software label has been defined for this peripheral instance
-      in the STM32CubeMX2 configuration panel.
-      As a result, no aliases are generated for mx_spi1_gethandle
-    ************************************************************* */
-
-  /* *************************************************************
     TIM2: No software label has been defined for this peripheral instance
       in the STM32CubeMX2 configuration panel.
       As a result, no aliases are generated for mx_tim2_gethandle
     ************************************************************* */
 
   /* *************************************************************
-    TIM1: No software label has been defined for this peripheral instance
+    TIM8: No software label has been defined for this peripheral instance
       in the STM32CubeMX2 configuration panel.
-      As a result, no aliases are generated for mx_tim1_gethandle
+      As a result, no aliases are generated for mx_tim8_gethandle
     ************************************************************* */
 
 /* ########################################################### */

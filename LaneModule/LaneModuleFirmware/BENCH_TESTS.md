@@ -16,8 +16,7 @@ module.
 | Hook | What |
 |---|---|
 | SWO trace | `laneTraceLevel` in Live Watch: 1 = boot, states, events, errors, 1 Hz `HB` line (default); 2 = + signal at 10 Hz (`SIG raw base low high noise st`); 3 = + every sample (`s <tLocal> <raw>`) |
-| Scope marker | TP6 (PB4, SPI CS pad) low from sample trigger to data read |
-| `laneBenchRequest` | Live Watch, acted on once: 1 HardFault, 2 hang (IWDG), 3 fatal, 4 single sample, 5 sensor recovery, 6 hot-join now, 7 sampling ON, 8 sampling OFF |
+| `laneBenchRequest` | Live Watch, acted on once: 1 HardFault, 2 hang (IWDG), 3 fatal, 4 single sample, 5 sensor recovery, 6 hot-join now, 7 sampling ON, 8 sampling OFF, 9/10/11 LED red/green/blue alone at 100 % duty, 12 LED white (all three at 100 %), 13 LED off and colour back to red |
 | `LANE_BENCH_STANDALONE` | Rebuild with 1 (debug block): samples and detects at boot with the default CONFIG on local time, no controller; LED flashes per crossing, stays lit while BLOCKED |
 | `laneAssertTrapArmed` | Live Watch 1 = break at the source line of an error |
 | `faultGuardBreadcrumb` | Live Watch: last fault id, PC, LR, CFSR |
@@ -34,12 +33,46 @@ I3C writes/reads/errors, sensor state (0 reset, 1 busy, 2 shutdown,
 - **Setup:** one lane, 3.3 V on J3 pin 1 / GND, Tag-Connect, nothing else.
 - **Do:** check supply current before flashing (blank chip: a few mA).
   Flash the debug build with "Debug", run.
-- **Expect:** LED blinks 4× (160 ms) right after boot. Supply current
+- **Expect:** LED blinks red 4× (160 ms) right after boot; no green or blue
+  glow at any point, reset included. Supply current
   < 15 mA after the blink. Halting in the debugger and resuming works
   repeatedly (the IWDG is frozen while halted).
 - **If not:** no SWD: check NRST and the ST-LINK AP1 setting in
-  `launch.json`. No blink: scope PB8; check `indicatorLedInit()` returned 0
-  (`laneAssertCount` 0). High current: board fault, stop.
+  `launch.json`. No blink: scope PB4 (red cathode: 1 kHz, **low = lit**);
+  check `indicatorLedInit()` returned 0 (`laneAssertCount` 0). High current:
+  board fault, stop.
+
+## 1a. RGB LED, each colour at 100 % duty (rev 2)
+
+D1 (Dialight 521-8559F) is common anode on 3V3; PB4/PB5/PB6 (TIM8 CH2/3/4)
+sink the red/green/blue cathodes through R2 82 Ω / R7 33 Ω / R8 33 Ω. At
+3.3 V green and blue cannot reach their 20 mA rating (Vf 2.5–3.7 V).
+
+- **Setup:** as 1, debug build, multimeter. Measure each cathode current as
+  the voltage across its series resistor (I = V / R): R2 for red, R7 green,
+  R8 blue (0402, right of the LED). Note the 3V3 rail at TP2 too.
+- **Do:** `laneBenchRequest` = 9 (red), 10 (green), 11 (blue), 12 (white),
+  13 (off, colour back to red). Each is steady (level 1000, no blink), so a
+  DMM reads it directly. With 9–11 also check the other two resistors read
+  0 V.
+- **Expect:**
+  - Red: about 1.0 V across R2 (≈ 12 mA), < 1.5 V (18 mA).
+  - Green and blue: about 0.23 V across R7/R8 (≈ 7 mA); much less on a
+    high-Vf part, which is fine. **Above 0.66 V (20 mA): stop**, the pin is
+    over its limit.
+  - Only the requested colour lights; white = all three, visibly tinted
+    (red brightest: no white balance in the driver).
+  - Pin low level at 100 %: PB4–PB6 a few hundred mV. Off (13): all three pins
+    at 3V3 (pull-up, timer output released), nothing glows, 0 V across
+    R2/R7/R8.
+  - Record the three currents per board here; they set the white balance a
+    later colour command will need.
+- **If not:** a colour stays dark: scope its pin (1 kHz PWM at lower levels,
+  steady low at 100 %); steady high while requested = TIM8 not driving
+  (`mx_tim8_init()` in `mx_system.c`, MOE) or AF wrong (must be AF13). A
+  colour lit while it should be off: pin shorted or the pull-up/AF config
+  regenerated wrong (`mx_tim8.c`). Wrong colour per request: LED rotated or
+  leads bent into the wrong holes (1 RK, 2 A, 3 BK, 4 GK).
 
 ## 2. SWO trace and boot info
 
@@ -75,14 +108,17 @@ I3C writes/reads/errors, sensor state (0 reset, 1 busy, 2 shutdown,
 
 ## 4. Sample timing and the bench constants
 
-- **Setup:** as 3, scope ch1 TP6 (marker), ch2 the IR LED anode current
-  (shunt) or the 3.3 V rail at the sensor (AC coupled).
+- **Setup:** as 3, scope ch1 SENS_SCL (PH1, at R3), ch2 the IR LED anode
+  current (shunt) or the 3.3 V rail at the sensor (AC coupled). (The rev 1
+  TP6 scope marker went with the SPI pads in rev 2: each sample is now the
+  pair of I2C bursts, trigger write then data read.)
 - **Do:** sampling ON at the default CONFIG (1 kHz, PS_IT code 3).
   Then try PS_IT 0 and 7, MPS 0 and 3 (write CONFIG from the controller
   later, or edit `laneRegsDefaultConfig` for now).
-- **Expect:** marker period 1000 µs ±1 %, marker low ≈ trigger write
-  (~90 µs) + conversion + read (~130 µs). The IR pulse sits inside the low
-  phase. Data changes every sample (trace level 3).
+- **Expect:** sample period (start of trigger burst to the next) 1000 µs
+  ±1 %; trigger write burst ~90 µs, then the conversion with the IR pulse,
+  then the read burst ~130 µs. The IR pulse sits between the two bursts.
+  Data changes every sample (trace level 3).
 - **Measure and write back** (all marked BENCH in the code):
   `LANE_REGS_VCNL_T_US`, `LANE_REGS_VCNL_OVERHEAD_US` (conversion end:
   shorten the wait until the value goes stale), `LANE_REGS_I2C_TRIGGER_US`,
@@ -206,7 +242,7 @@ I3C writes/reads/errors, sensor state (0 reset, 1 busy, 2 shutdown,
 ## 11. Scheduled LED actions, two lanes
 
 - **Setup:** two lanes aligned (test 10 steps 1–2 on each), scope ch1/ch2
-  on both LEDs (PB8 or the LED anodes).
+  on both red cathodes (PB4, or the LED side of R2: **low = lit**).
 - **Do:** write to both: SCHEDULE CANCEL_ALL, ADD LED_ON at T0+2 s,
   ADD LED_OFF at T0+4.321 s (T0 = controller now). Ten times with different
   holds; once with an at-time already past; once with CANCEL_ALL in between.

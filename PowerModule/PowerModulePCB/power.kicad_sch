@@ -12,7 +12,7 @@
 		(comment 1 "5V_BUS (after D103) on the side bus: control module J1 and the hub port.")
 		(comment 2 "Master only: DCP3603ANDMR 5 V buck (3 A part, 1.6 A worst case), LDL1117 3V3 for all three boards,")
 		(comment 3 "bulk caps and the VM sense divider.")
-		(comment 4 "Every board: 24 V input with blade fuse, TVS, reverse-polarity P-FET,")
+		(comment 4 "Every board: 24 V input with blade fuse, TVS (no reverse-polarity protection),")
 	)
 	(lib_symbols
 		(symbol "Connector:Screw_Terminal_01x02"
@@ -3708,7 +3708,7 @@
 		)
 		(uuid "856ee661-a86f-4c4e-a73d-ff6a40c6cf3d")
 	)
-	(text "F101: replaceable 10 A mini blade fuse (ATM). Board load is at most ~5 A (both lanes at the 2.2 A ITRIP ceiling + 5 V buck).\nD101: bidirectional TVS, 38.9 V clamp at Ipp, below the DRV8876 VM abs max of 40 V. All 24 V caps are 50 V.\nQ101 blocks reverse polarity: the body diode conducts first, then D102/R101 set Vgs = -12 V (max -16 V)."
+	(text "F101: replaceable 10 A mini blade fuse (ATM). Board load is at most ~5 A (both lanes at the 2.2 A ITRIP ceiling + 5 V buck).\nD101: bidirectional TVS, 38.9 V clamp at Ipp, below the DRV8876 VM abs max of 40 V. All 24 V caps are 50 V.\nNO reverse-polarity protection (Q101 removed 2026-12-21): the boards share GND over the side bus, so a reversed lead would short the PSU anyway. Check + and - before power-on."
 		(exclude_from_sim no)
 		(at 85.852 114.554 0)
 		(effects
@@ -3730,7 +3730,7 @@
 		)
 		(uuid "85bfb261-2ee0-4740-a849-9c79ca3fb1f8")
 	)
-	(text "24 V input: fuse, TVS, reverse polarity, bulk"
+	(text "24 V input: fuse, TVS, bulk"
 		(exclude_from_sim no)
 		(at 75.88 55.56 0)
 		(effects
@@ -3774,7 +3774,7 @@
 		)
 		(uuid "acae04b2-21dd-4b17-a5ea-b7f6c5627ef2")
 	)
-	(text "All boards, about 1.8 mA (dim).\nLit = 24 V after F101 and Q101."
+	(text "All boards, about 1.8 mA (dim).\nLit = 24 V after F101."
 		(exclude_from_sim no)
 		(at 301.89 90.17 0)
 		(effects
@@ -3878,12 +3878,6 @@
 		(uuid "6d54031e-b102-4aba-994f-02976405c93a")
 	)
 	(junction
-		(at 165.1 78.74)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "7cc96514-1ebe-4b26-9c29-d07f754a89bb")
-	)
-	(junction
 		(at 185.42 173.99)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3908,12 +3902,6 @@
 		(uuid "9e9d5167-ca49-4162-a0b2-c4503f359ccd")
 	)
 	(junction
-		(at 149.86 88.9)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "c0b44dd7-6099-41d0-a602-bf885862664b")
-	)
-	(junction
 		(at 294.64 166.37)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -3936,6 +3924,16 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "e0b5b390-26b8-4e68-a82a-fabd2c6f65c0")
+	)
+	(wire
+		(pts
+			(xy 144.78 78.74) (xy 154.94 78.74)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5b0c1e2a-7d41-4c3e-9a8e-2f6d0c4b9e11")
 	)
 	(wire
 		(pts
@@ -3976,16 +3974,6 @@
 			(type default)
 		)
 		(uuid "0feced90-1c74-493c-b8a2-f5b875360089")
-	)
-	(wire
-		(pts
-			(xy 165.1 86.36) (xy 165.1 88.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "11c17b15-e7b3-4821-be92-e7f2124fe118")
 	)
 	(wire
 		(pts
@@ -4086,16 +4074,6 @@
 			(type default)
 		)
 		(uuid "2d8c83ec-ffd6-4b07-adca-1f694d6520a9")
-	)
-	(wire
-		(pts
-			(xy 149.86 88.9) (xy 149.86 91.44)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2eb21f2c-a4de-4ca4-823b-484d2e79b405")
 	)
 	(wire
 		(pts
@@ -4249,16 +4227,6 @@
 	)
 	(wire
 		(pts
-			(xy 149.86 86.36) (xy 149.86 88.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "6d19ca86-38bf-4027-8614-5b6fade134fe")
-	)
-	(wire
-		(pts
 			(xy 123.19 163.83) (xy 123.19 171.45)
 		)
 		(stroke
@@ -4316,26 +4284,6 @@
 			(type default)
 		)
 		(uuid "8197d138-11fd-47fe-b719-fa878306b2a4")
-	)
-	(wire
-		(pts
-			(xy 149.86 96.52) (xy 149.86 99.06)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "8215c217-bd43-4053-86ed-4f14196f5d68")
-	)
-	(wire
-		(pts
-			(xy 165.1 78.74) (xy 165.1 81.28)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "88e5b947-e4c7-416c-9540-6382f2fc4aee")
 	)
 	(wire
 		(pts
@@ -4609,16 +4557,6 @@
 	)
 	(wire
 		(pts
-			(xy 165.1 88.9) (xy 149.86 88.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "e2b85225-6c2d-42dc-abef-7291f27f56ee")
-	)
-	(wire
-		(pts
 			(xy 130.81 166.37) (xy 130.81 163.83)
 		)
 		(stroke
@@ -4726,26 +4664,6 @@
 			(justify left bottom)
 		)
 		(uuid "6c01c2ab-00da-4714-a4c7-44bfa6b06ea3")
-	)
-	(label "Q_GATE"
-		(at 149.86 88.9 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "7ea4a99c-59ec-40c7-9315-16628e3e4cef")
-	)
-	(label "VIN_F"
-		(at 134.62 78.74 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "d746ab6f-9ac0-4336-a402-e71b7d6314fe")
 	)
 	(label "FB5"
 		(at 139.7 184.15 0)
@@ -5819,85 +5737,6 @@
 			(project "PowerModule"
 				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31/dc2d6076-2936-4e42-a763-b9c327fcd78a"
 					(reference "TP103")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 149.86 99.06 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "24d39e3d-d7b0-4a30-9b1b-0e5682b19e8c")
-		(property "Reference" "#PWR1004"
-			(at 149.86 99.06 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "GND"
-			(at 149.86 104.14 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" ""
-			(at 149.86 99.06 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 149.86 99.06 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 149.86 99.06 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "c2905af1-cf77-4d96-bf1c-de95ee6fd3ba")
-		)
-		(instances
-			(project "PowerModule"
-				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31/dc2d6076-2936-4e42-a763-b9c327fcd78a"
-					(reference "#PWR1004")
 					(unit 1)
 				)
 			)
@@ -8312,109 +8151,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:D_Zener_Small")
-		(at 165.1 83.82 270)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "8a685e02-e98b-45ec-a509-50c758d01add")
-		(property "Reference" "D102"
-			(at 167.894 82.804 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "12V"
-			(at 167.894 85.09 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Diode_SMD:D_SOD-123"
-			(at 165.1 83.82 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 165.1 83.82 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Zener diode, small symbol"
-			(at 165.1 83.82 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "FOSAN"
-			(at 165.1 83.82 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "BZT52C12-6AF"
-			(at 165.1 83.82 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "63ab5c44-9013-4973-aa1a-75e3284fd872")
-		)
-		(pin "2"
-			(uuid "f70f2faf-1916-42bc-9713-41cee7c7ce6d")
-		)
-		(instances
-			(project "PowerModule"
-				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31/dc2d6076-2936-4e42-a763-b9c327fcd78a"
-					(reference "D102")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:GND")
 		(at 328.93 176.53 0)
 		(unit 1)
@@ -9577,112 +9313,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Transistor_FET:Q_PMOS_GDS")
-		(at 149.86 81.28 90)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "c20fa070-fccd-45b9-bc9a-b7e23d6a252c")
-		(property "Reference" "Q101"
-			(at 152.146 72.136 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "IPD50P04P4L-11"
-			(at 158.242 69.596 90)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Package_TO_SOT_SMD:TO-252-2"
-			(at 149.86 81.28 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 149.86 81.28 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "P-MOSFET transistor, gate/drain/source"
-			(at 149.86 81.28 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Manufacturer" "Infineon"
-			(at 149.86 81.28 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "MPN" "IPD50P04P4L11ATMA2"
-			(at 149.86 81.28 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "88677aae-6b55-4267-8a75-d8bf641fc3c0")
-		)
-		(pin "2"
-			(uuid "2dcfba34-eb4b-4668-b2ae-a14c29f48464")
-		)
-		(pin "3"
-			(uuid "27a3d24f-040b-4b46-a725-ca3703a5d826")
-		)
-		(instances
-			(project "PowerModule"
-				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31/dc2d6076-2936-4e42-a763-b9c327fcd78a"
-					(reference "Q101")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Connector:TestPoint")
 		(at 378.46 78.74 0)
 		(unit 1)
@@ -10323,87 +9953,6 @@
 			(project "PowerModule"
 				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31/dc2d6076-2936-4e42-a763-b9c327fcd78a"
 					(reference "C103")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "Device:R_Small")
-		(at 149.86 93.98 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "e3fc7807-4a98-44a3-86cc-4fc7bec5a029")
-		(property "Reference" "R101"
-			(at 152.146 92.964 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "47k"
-			(at 152.146 95.504 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 149.86 93.98 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 149.86 93.98 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor, small symbol"
-			(at 149.86 93.98 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "adda702d-915b-4990-8e52-e76eafbf8e3e")
-		)
-		(pin "2"
-			(uuid "c38e2dd2-f345-47d2-91ab-584115caf669")
-		)
-		(instances
-			(project "PowerModule"
-				(path "/26a15c83-78ac-40ac-883b-b8b8deb3cb31/dc2d6076-2936-4e42-a763-b9c327fcd78a"
-					(reference "R101")
 					(unit 1)
 				)
 			)

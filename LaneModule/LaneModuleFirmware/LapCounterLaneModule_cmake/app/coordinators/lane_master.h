@@ -8,7 +8,7 @@
  * the lane state machine of guide §3.1 (laneState_e of lane_protocol.h,
  * derived each pass from the coordinators), the STATUS snapshot, the boot
  * banner and the 1 Hz health trace, and the dispatch of the shared HAL EXTI
- * callback (EXTI0 SENS_INT -> vcnl4040, EXTI12 CHAIN_IN -> lane_chain).
+ * callback (EXTI0 SENS_INT -> vcnl4040, EXTI1 CHAIN_IN -> lane_chain).
  *
  *   sense_manager  sampler -> vcnl4040 -> lane_detect -> event FIFO
  *   bus_manager    lane_bus + lane_chain + register map + schedule queue

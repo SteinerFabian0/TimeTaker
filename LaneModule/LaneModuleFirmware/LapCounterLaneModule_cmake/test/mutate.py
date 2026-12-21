@@ -99,6 +99,11 @@ muts = [
  ('host_led', I, 'if (!ledPulseRiseValid(riseMs)) {', 'if (false) {', 'pulse: start rejects a bad rise'),
  ('host_led', I, '    ledBlinkStop(&indicatorLedBlinkState);\n    indicatorLedPulseRiseMs = riseMs;', '    indicatorLedPulseRiseMs = riseMs;', 'pulse: start replaces a blink'),
  ('host_led', I, 'ledPulseLevel(tUs, indicatorLedPulseRiseMs,\n                                                      indicatorLedLevel)', 'ledPulseLevel(tUs, indicatorLedPulseRiseMs,\n                                                      LED_LEVEL_MAX)', 'pulse: peaks at the stored level'),
+ ('host_led', I, '(uint32_t)level * indicatorLedColor[i]', '(uint32_t)level * INDICATOR_LED_COLOR_MAX', 'color: scales the level per channel'),
+ ('host_led', I, '+ (INDICATOR_LED_COLOR_MAX / 2U))', '+ 0U)', 'color: channel level rounded'),
+ ('host_led', I, '!= HAL_OK\n            && status == LANE_OK) {\n            status = LANE_ERR_TIMER;\n        }', '!= HAL_OK) {\n            return LANE_ERR_TIMER;\n        }', 'color: every unit written despite a refusal'),
+ ('host_led', I, 'laneStatus_e status = indicatorLedPulseOn ? LANE_OK : indicatorLedWritePulse(indicatorLedLevel);', 'laneStatus_e status = indicatorLedWritePulse(indicatorLedLevel);', 'color: change leaves a pulse alone'),
+ ('host_led', I, '            if (!indicatorLedChannelOn[i]) {', '            if (true) {', 'on: retry skips channels already started'),
  ('host_regs', R, 'return ledPulseRiseValid(s->param) ? LANE_OK : LANE_ERR_REG_VALUE;', 'return LANE_OK;', 'SCHEDULE LED_PULSE rise time'),
  ('host_regs', R, '    case LANE_ACT_LED_PULSE:\n', '    case LANE_ACT_LED_PULSE + 100:\n', 'SCHEDULE LED_PULSE accepted'),
  # --- chain

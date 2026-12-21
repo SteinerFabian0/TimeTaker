@@ -8282,7 +8282,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Vishay"
+		(property "Manufacturer" "Eaton"
 			(at 200.66 118.11 0)
 			(hide yes)
 			(show_name no)
@@ -8293,7 +8293,7 @@
 				)
 			)
 		)
-		(property "MPN" "WSL2512R0150FEA"
+		(property "MPN" "MSMA2512R0150FCN"
 			(at 200.66 118.11 0)
 			(hide yes)
 			(show_name no)
@@ -8924,7 +8924,7 @@
 				)
 			)
 		)
-		(property "Manufacturer" "Vishay"
+		(property "Manufacturer" "Eaton"
 			(at 200.66 170.18 0)
 			(hide yes)
 			(show_name no)
@@ -8935,7 +8935,7 @@
 				)
 			)
 		)
-		(property "MPN" "WSL2512R0150FEA"
+		(property "MPN" "MSMA2512R0150FCN"
 			(at 200.66 170.18 0)
 			(hide yes)
 			(show_name no)

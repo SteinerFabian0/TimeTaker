@@ -1,7 +1,7 @@
 /**
   ******************************************************************************
-  * @file           : mx_tim1.h
-  * @brief          : Header for mx_tim1.c file.
+  * @file           : mx_tim8.h
+  * @brief          : Header for mx_tim8.c file.
   ******************************************************************************
   * @attention
   *
@@ -16,8 +16,8 @@
   */
 
 /* Define to prevent recursive inclusion -------------------------------------*/
-#ifndef MX_TIM1_H
-#define MX_TIM1_H
+#ifndef MX_TIM8_H
+#define MX_TIM8_H
 
 #ifdef __cplusplus
 extern "C" {
@@ -29,9 +29,17 @@ extern "C" {
 /* Exported types ------------------------------------------------------------*/
 /* Exported constants --------------------------------------------------------*/
 
-/** Primary aliases for TIM1_CH1 pin */
-#define LED_PWM_PORT                          HAL_GPIOB
-#define LED_PWM_PIN                           HAL_GPIO_PIN_8
+/** Primary aliases for TIM8_CH2 pin */
+#define LED_R_PORT                            HAL_GPIOB
+#define LED_R_PIN                             HAL_GPIO_PIN_4
+
+/** Primary aliases for TIM8_CH3 pin */
+#define LED_G_PORT                            HAL_GPIOB
+#define LED_G_PIN                             HAL_GPIO_PIN_5
+
+/** Primary aliases for TIM8_CH4 pin */
+#define LED_B_PORT                            HAL_GPIOB
+#define LED_B_PIN                             HAL_GPIO_PIN_6
 
 /* Exported macros -----------------------------------------------------------*/
 /* Exported variables --------------------------------------------------------*/
@@ -40,26 +48,26 @@ extern "C" {
 /* Exported functions for TIM in HAL layer */
 /******************************************************************************/
 /**
-  * @brief  mx_tim1 init function.
+  * @brief  mx_tim8 init function.
   *         This function configures the hardware resources used in this example.
   * @retval Pointer to handle
   * @retval NULL in case of failure
   */
-hal_tim_handle_t *mx_tim1_init(void);
+hal_tim_handle_t *mx_tim8_init(void);
 
 /**
-  * @brief  De-initialize mx_tim1 instance and return it.
+  * @brief  De-initialize mx_tim8 instance and return it.
   */
-void mx_tim1_deinit(void);
+void mx_tim8_deinit(void);
 
 /**
-  * @brief  Get the mx_tim1 object.
-  * @return Pointer on the mx_tim1 Handle
+  * @brief  Get the mx_tim8 object.
+  * @return Pointer on the mx_tim8 Handle
   */
-hal_tim_handle_t *mx_tim1_gethandle(void);
+hal_tim_handle_t *mx_tim8_gethandle(void);
 
 #ifdef __cplusplus
 }
 #endif /* __cplusplus */
 
-#endif /* MX_TIM1_H */
+#endif /* MX_TIM8_H */

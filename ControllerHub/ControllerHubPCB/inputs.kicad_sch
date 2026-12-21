@@ -4311,6 +4311,17 @@
 				)
 			)
 		)
+		(property "Populate" "MASTER board only"
+			(at 41.91 176.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "8382a6d6-dc9d-4bd4-b2fa-c33f229d8296")
 		)
@@ -4382,6 +4393,17 @@
 			)
 		)
 		(property "Description" "Brake/third lead to 3V3, current limited"
+			(at 152.4 39.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 152.4 39.37 0)
 			(hide yes)
 			(show_name no)
@@ -4792,6 +4814,17 @@
 			)
 		)
 		(property "Description" "Weak pull-up: an open input reads idle"
+			(at 128.27 39.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 128.27 39.37 0)
 			(hide yes)
 			(show_name no)
@@ -7286,6 +7319,17 @@
 				)
 			)
 		)
+		(property "Populate" "MASTER board only"
+			(at 26.67 176.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "2ea295d2-e3bd-45b1-9498-d05744b76f49")
 		)
@@ -7357,6 +7401,17 @@
 			)
 		)
 		(property "Description" "Resistor, small symbol"
+			(at 57.15 176.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 57.15 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -7448,6 +7503,17 @@
 				)
 			)
 		)
+		(property "Populate" "MASTER board only"
+			(at 58.42 39.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "f37c0d79-04a1-4328-a26b-bbfc6f41ae04")
 		)
@@ -7519,6 +7585,17 @@
 			)
 		)
 		(property "Description" "Resistor, small symbol"
+			(at 72.39 176.53 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 72.39 176.53 0)
 			(hide yes)
 			(show_name no)
@@ -7807,6 +7884,17 @@
 			)
 		)
 		(property "Description" "Weak pull-up: an open input reads idle"
+			(at 34.29 39.37 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 34.29 39.37 0)
 			(hide yes)
 			(show_name no)
@@ -8847,6 +8935,17 @@
 				)
 			)
 		)
+		(property "Populate" "MASTER board only"
+			(at 312.42 44.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "361e5ab0-f434-4614-bd43-c07d03b81698")
 		)
@@ -9033,6 +9132,17 @@
 			)
 		)
 		(property "Description" "Switched pull-up, 680 ohm (gate PU1_CA low = on)"
+			(at 314.96 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 314.96 52.07 0)
 			(hide yes)
 			(show_name no)
@@ -9331,6 +9441,17 @@
 				)
 			)
 		)
+		(property "Populate" "MASTER board only"
+			(at 337.82 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "8031cb7e-c0d2-4dfb-b3dc-4d933b54cb93")
 		)
@@ -9433,6 +9554,17 @@
 			)
 		)
 		(property "Description" "Dual P-FET, pull-up switches of one input channel (gate low = on)"
+			(at 312.42 80.01 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 312.42 80.01 0)
 			(hide yes)
 			(show_name no)
@@ -9629,6 +9761,17 @@
 			)
 		)
 		(property "Description" "Switched pull-up, 680 ohm (gate PU1_LA low = on)"
+			(at 314.96 87.63 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 314.96 87.63 0)
 			(hide yes)
 			(show_name no)
@@ -9927,6 +10070,17 @@
 				)
 			)
 		)
+		(property "Populate" "MASTER board only"
+			(at 337.82 87.63 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "1b46a3b6-6ed1-450c-9433-c5c1dd1605f3")
 		)
@@ -10117,6 +10271,17 @@
 				)
 			)
 		)
+		(property "Populate" "MASTER board only"
+			(at 297.18 90.17 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "501148fe-cb72-412f-8c7a-874d68828130")
 		)
@@ -10199,6 +10364,17 @@
 			)
 		)
 		(property "Description" "Dual P-FET, pull-up switches of one input channel (gate low = on)"
+			(at 312.42 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 312.42 115.57 0)
 			(hide yes)
 			(show_name no)
@@ -10395,6 +10571,17 @@
 			)
 		)
 		(property "Description" "Switched pull-up, 680 ohm (gate PU1_LB low = on)"
+			(at 314.96 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 314.96 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -10693,6 +10880,17 @@
 				)
 			)
 		)
+		(property "Populate" "MASTER board only"
+			(at 337.82 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "3fcda9b1-4bb2-4dd6-acfb-5f577892bb6a")
 		)
@@ -10883,6 +11081,17 @@
 				)
 			)
 		)
+		(property "Populate" "MASTER board only"
+			(at 297.18 125.73 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "7afd61c6-59b3-46cb-91a2-de778abd5206")
 		)
@@ -10965,6 +11174,17 @@
 			)
 		)
 		(property "Description" "Dual P-FET, pull-up switches of one input channel (gate low = on)"
+			(at 368.3 44.45 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 368.3 44.45 0)
 			(hide yes)
 			(show_name no)
@@ -11161,6 +11381,17 @@
 			)
 		)
 		(property "Description" "Switched pull-up, 680 ohm (gate PU1_CB low = on)"
+			(at 370.84 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 370.84 52.07 0)
 			(hide yes)
 			(show_name no)
@@ -11459,6 +11690,17 @@
 				)
 			)
 		)
+		(property "Populate" "MASTER board only"
+			(at 393.7 52.07 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "91e46bab-f3b9-4b27-98c1-08b82e7a3343")
 		)
@@ -11561,6 +11803,17 @@
 			)
 		)
 		(property "Description" "Dual P-FET, pull-up switches of one input channel (gate low = on)"
+			(at 368.3 80.01 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 368.3 80.01 0)
 			(hide yes)
 			(show_name no)
@@ -11757,6 +12010,17 @@
 			)
 		)
 		(property "Description" "Switched pull-up, 680 ohm (gate PU1_RA low = on)"
+			(at 370.84 87.63 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 370.84 87.63 0)
 			(hide yes)
 			(show_name no)
@@ -12055,6 +12319,17 @@
 				)
 			)
 		)
+		(property "Populate" "MASTER board only"
+			(at 393.7 87.63 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "d0b02000-9524-4c6c-810d-3703b07c1887")
 		)
@@ -12245,6 +12520,17 @@
 				)
 			)
 		)
+		(property "Populate" "MASTER board only"
+			(at 353.06 90.17 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "3482f5d0-c043-4510-9d30-2d886b4e85c9")
 		)
@@ -12327,6 +12613,17 @@
 			)
 		)
 		(property "Description" "Dual P-FET, pull-up switches of one input channel (gate low = on)"
+			(at 368.3 115.57 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 368.3 115.57 0)
 			(hide yes)
 			(show_name no)
@@ -12523,6 +12820,17 @@
 			)
 		)
 		(property "Description" "Switched pull-up, 680 ohm (gate PU1_RB low = on)"
+			(at 370.84 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 370.84 123.19 0)
 			(hide yes)
 			(show_name no)
@@ -12821,6 +13129,17 @@
 				)
 			)
 		)
+		(property "Populate" "MASTER board only"
+			(at 393.7 123.19 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "d6472fea-13e7-410d-aa38-b902c615de0e")
 		)
@@ -13001,6 +13320,17 @@
 			)
 		)
 		(property "Description" "HOLD pull-up of the side-board channel (brake lead / pot top end)"
+			(at 353.06 125.73 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 353.06 125.73 0)
 			(hide yes)
 			(show_name no)

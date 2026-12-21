@@ -122,12 +122,6 @@ system_status_t mx_system_init(void)
     return SYSTEM_PERIPHERAL_ERROR;
   }
 
-  /** SPI1: mx_spi1_init() has been generated,
-    * but it is expected that application will call it when best needed
-    * according to application needs.
-    * See Cube code generator options: Generate and call Initialization function
-    */
-
   /** gpio_default */
   if (mx_gpio_default_init() != SYSTEM_OK)
   {
@@ -140,8 +134,8 @@ system_status_t mx_system_init(void)
     return SYSTEM_PERIPHERAL_ERROR;
   }
 
-  /** TIM1 */
-  if (mx_tim1_init() == NULL)
+  /** TIM8 */
+  if (mx_tim8_init() == NULL)
   {
     return SYSTEM_PERIPHERAL_ERROR;
   }

@@ -2,7 +2,7 @@
  * Pure LED logic: the gamma curve and the blink pattern clock.
  *
  * No hardware and no HAL calls, so it is host-tested (test/host_led). The
- * driver (indicator_led) owns TIM1 and asks this module what to output.
+ * driver (indicator_led) owns TIM8 and asks this module what to output.
  *
  * Levels are perceptual, 0..LED_LEVEL_MAX: equal steps look like equal
  * brightness steps to the eye. The gamma curve turns a level into a duty.

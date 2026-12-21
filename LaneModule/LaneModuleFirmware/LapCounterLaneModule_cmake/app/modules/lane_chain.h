@@ -1,11 +1,13 @@
 /*
- * CHAIN pins: CHAIN_IN (PB12, input with pull-down, EXTI12 both edges,
- * priority 6) and CHAIN_OUT (PA1, push-pull, low at boot).
+ * CHAIN pins: CHAIN_IN (PA1, input with pull-down, EXTI1 both edges,
+ * priority 6) and CHAIN_OUT (PB12, push-pull, low at boot). Rev 2 swapped
+ * the two pins (rev 1: CHAIN_IN PB12, CHAIN_OUT PA1); the code only uses the
+ * CubeMX labels.
  *
  * Owns both pins. The rule itself (debounce, CHAIN_OUT = address AND
  * CHAIN_IN, hot-join backoff, the RSTDAA hold) is chain_logic, host-tested;
  * this module only samples the pin and drives the output from the main loop.
- * The EXTI12 edge only wakes the loop out of WFI and is counted.
+ * The EXTI1 edge only wakes the loop out of WFI and is counted.
  *
  * Low power: CHAIN_OUT keeps its level through Standby (CubeMX GPIO
  * retention), so a sleeping lane does not drop its downstream.
@@ -34,7 +36,7 @@ void laneChainApply(void);
 
 bool laneChainOut(void);
 
-/* EXTI12 edge (HAL_EXTI_TriggerCallback dispatch). */
+/* EXTI1 edge (HAL_EXTI_TriggerCallback dispatch). */
 void laneChainOnEdge(void);
 
 uint32_t laneChainEdgeCount(void);

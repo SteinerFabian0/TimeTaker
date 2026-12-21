@@ -153,9 +153,12 @@ bool ctrlMasterPowerFaultRecent(uint32_t nowMs)
 }
 
 /* USB_FAULT: the TPD4S201 cut VBUS; if we still run, it has cleared.
- * EXT_PWR_FAULT: nothing is connected to J302 yet; reported all the same so a
- * floating line shows up on the bench (SYSTEM_ARCHITECTURE §12.2 makes it the
- * first reflex once the power board exists). */
+ * EXT_PWR_FAULT (PA4, active low, R408 10 k pull-up on each power board):
+ * low while any power board faults or has no 3V3 (24 V off). Until power_link
+ * exists it is only reported. Once it drives J302 (SYSTEM_ARCHITECTURE §12.1):
+ * read the level at boot (EXTI is falling-edge only), keep PA2 (CMD) and PA5
+ * (EN) parked low or Hi-Z while FAULT reads low, and park them first on a FAULT
+ * edge, or the control back-powers the power boards' 3V3 through their pins. */
 static void ctrlFaultInput(uint8_t idx, uint32_t edges, uint8_t source, ctrlStatus_e status)
 {
     if (edges == 0U) {

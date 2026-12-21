@@ -38,11 +38,8 @@ extern "C" {
 #define SENS_INT_PIN                                    HAL_GPIO_PIN_0
 
 /* Primary aliases for GPIO PA1 pin */
-#define CHAIN_OUT_PORT                                  HAL_GPIOA
-#define CHAIN_OUT_PIN                                   HAL_GPIO_PIN_1
-#define CHAIN_OUT_INIT_STATE                            HAL_GPIO_PIN_RESET
-#define CHAIN_OUT_ACTIVE_STATE                          HAL_GPIO_PIN_SET
-#define CHAIN_OUT_INACTIVE_STATE                        HAL_GPIO_PIN_RESET
+#define CHAIN_IN_PORT                                   HAL_GPIOA
+#define CHAIN_IN_PIN                                    HAL_GPIO_PIN_1
 
 /* Primary aliases for GPIO PA2 pin */
 #define BUS_INT_PORT                                    HAL_GPIOA
@@ -51,16 +48,12 @@ extern "C" {
 #define BUS_INT_ACTIVE_STATE                            HAL_GPIO_PIN_RESET
 #define BUS_INT_INACTIVE_STATE                          HAL_GPIO_PIN_SET
 
-/* Primary aliases for GPIO PB4(NJTRST) pin */
-#define CS_PORT                                         HAL_GPIOB
-#define CS_PIN                                          HAL_GPIO_PIN_4
-#define CS_INIT_STATE                                   HAL_GPIO_PIN_SET
-#define CS_ACTIVE_STATE                                 HAL_GPIO_PIN_RESET
-#define CS_INACTIVE_STATE                               HAL_GPIO_PIN_SET
-
 /* Primary aliases for GPIO PB12 pin */
-#define CHAIN_IN_PORT                                   HAL_GPIOB
-#define CHAIN_IN_PIN                                    HAL_GPIO_PIN_12
+#define CHAIN_OUT_PORT                                  HAL_GPIOB
+#define CHAIN_OUT_PIN                                   HAL_GPIO_PIN_12
+#define CHAIN_OUT_INIT_STATE                            HAL_GPIO_PIN_RESET
+#define CHAIN_OUT_ACTIVE_STATE                          HAL_GPIO_PIN_SET
+#define CHAIN_OUT_INACTIVE_STATE                        HAL_GPIO_PIN_RESET
 
 /* Exported macros -----------------------------------------------------------*/
 /* Exported variables --------------------------------------------------------*/
@@ -88,10 +81,10 @@ system_status_t mx_gpio_default_deinit(void);
 hal_exti_handle_t *mx_gpio_default_exti0_gethandle(void);
 
 /**
-  * @brief  Get the EXTI12 object.
-  * @retval Pointer on the EXTI12 Handle
+  * @brief  Get the EXTI1 object.
+  * @retval Pointer on the EXTI1 Handle
   */
-hal_exti_handle_t *mx_gpio_default_exti12_gethandle(void);
+hal_exti_handle_t *mx_gpio_default_exti1_gethandle(void);
 
 /******************************************************************************/
 /*                            EXTI Line0 interrupt                            */
@@ -99,9 +92,9 @@ hal_exti_handle_t *mx_gpio_default_exti12_gethandle(void);
 void EXTI0_IRQHandler(void);
 
 /******************************************************************************/
-/*                           EXTI Line12 interrupt                            */
+/*                            EXTI Line1 interrupt                            */
 /******************************************************************************/
-void EXTI12_IRQHandler(void);
+void EXTI1_IRQHandler(void);
 
 #ifdef __cplusplus
 }

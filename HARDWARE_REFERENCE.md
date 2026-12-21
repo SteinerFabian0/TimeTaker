@@ -39,7 +39,7 @@ and a schematic disagree, the schematic wins. Fix this file when that happens.
           │ Lane 1 ├──┤ Lane 2 ├─ … ──┤ Lane 6 │
           └────────┘  └────────┘       └────────┘
           6 identical boards, plugged edge to edge. Each one has an STM32C542,
-          a VCNL4040 looking down at retro foil, and a red start-light LED.
+          a VCNL4040 looking down at retro foil, and an RGB start-light LED.
 ```
 
 - **Track:** Märklin Sprint, 6 lanes, over 50 m, 12 V, old transformers with
@@ -47,7 +47,8 @@ and a schematic disagree, the schematic wins. Fix this file when that happens.
 - **Detection:** each lane has a VCNL4040 about 15 cm above a retroreflective
   foil patch. A passing car blocks the reflection. A car spends about 15–30 ms
   under the sensor. The goal is at least 500 Hz sampling per lane.
-- **Start light:** one red 5 mm LED per lane board, used F1 style.
+- **Start light:** one 5 mm RGB LED per lane board (Dialight 521-8559F, leads
+  bent 90° so it faces the cars), used F1 style.
 - **Nothing touches the track power in v1.** Power electronics come later on
   J302 (§5).
 
@@ -80,7 +81,7 @@ and a schematic disagree, the schematic wins. Fix this file when that happens.
 | 11 | PA1 | UART4_RX | J302 pin 7. **Not 5 V tolerant.** |
 | 12 | PA2 | UART2_TX | J302 pin 5 (power board link), AF7 |
 | 13 | PA3 | UART2_RX | J302 pin 4 |
-| 14 | PA4 | EXT_PWR_FAULT | J302 pin 2. Input with pull-up, EXTI falling (assumed active low) |
+| 14 | PA4 | EXT_PWR_FAULT | J302 pin 2. Input with pull-up, EXTI falling. Active low: R408 10 k pull-ups on the power boards, low on a fault or with 24 V off |
 | 15 | PA5 | EXT_PWR_EN | J302 pin 1. Output, init low |
 | 16 | PA6 | LANE_PWR_EN | U403 ON. Output, init low. R403 100 k pull-down, so lanes are off by default. |
 | 17 | PA7 | SPI_MISO | J303 pin 8 (SPI2) |
@@ -112,12 +113,13 @@ Spare pins: **PC14, PB9**, and BLE_GPIO2 (PA15).
 
 ```
 USB-C J401 (USB4105, 5.1 k Rd on CC: 5 V sink)
-  │ VBUS
-  ├─ U401 TPD4S201: OVP (short to VBUS up to 24 V) + ESD on CC1/CC2/SBU (= D+/D-), FLT* → PB12
+  │ VBUS (no switch in this path)
+  │   (U401 TPD4S201 sits beside it, not in it: it guards CC1/CC2 and SBU (= D+/D-)
+  │    against a short to VBUS up to 24 V, plus ESD; FLT* → PB12)
   ▼
 F401 PTC 0.75 A hold / 1.5 A trip
   │ VBUS_F ── J1 pin 2 (2-pin header, pin 1 GND) ── D401 TPD1E10B06 TVS
-  │          (J1 can be fed 5 V from the Power Module master board, through its Schottky: USB wins when plugged)
+  │          (J1 is fed 5V_BUS from the Power Module master board, after its Schottky D103)
   ▼
 U402 LDL1117S33R LDO, 1.2 A ──► DVDD_3V3: STM32, nRF52805, J303 pin 1, PWR LED D402 (2 k, always on)
   ▼
@@ -131,10 +133,16 @@ LANE_3V3 ──► J301 pin 1 → all six lanes (about 600 µF of lane capacitan
 - **Why a separate lane rail:** it keeps the USB inrush small, lets the web app
   power-cycle all lanes, and stops a lane short from browning out the
   controller and the master clock.
-- **J1** carries the fused 5 V node (VBUS_F) and GND. Its use is not decided.
-  There is no diode between J1 and USB VBUS. A supply fed into J1 while USB is
-  plugged in back-feeds the laptop's VBUS through F401. Do not use J1 as an
-  input without adding a diode or a power mux.
+- **J1** carries the fused 5 V node (VBUS_F) and GND. It takes 5V_BUS from the
+  Power Module master (J401 pins 1-2, Dupont jumpers), so the control module runs
+  from the 24 V PSU with no USB (the normal setup: tablet or laptop over BLE).
+  There is no diode between J1 and USB VBUS: **with 24 V on, the USB-C VBUS pin
+  sits at about 4.8 V.** A Type-C laptop waits for VBUS ≈ 0 V before it attaches,
+  so it may not connect, and a switched-off laptop is back-fed through F401.
+  Accepted 2026-12-21: when USB is used with the J1 jumper fitted, plug USB in
+  first, then switch the 24 V PSU on. A power-path switch (e.g. TPS2116) is the
+  fix for a future control-module revision. D103 on the power board only keeps
+  the laptop out of the power boards' buck and 3V3.
 - **Supply budget:** a 0.75 A PTC feeds a 1.2 A LDO with a 1.7 V drop
   (about 0.5 W at 300 mA in SOT-223). The real current of six lanes is
   **not measured yet**. Measure it at bring-up.
@@ -222,6 +230,14 @@ fault N (`panel_code.h`, printable sheet `ControlModule/LED_CODES.html`).
   low or Hi-Z. Otherwise about 30 mA flows through the lane ESD diodes. BUS_SDA
   and BUS_INT read low (their pull-ups go to 0 V), so EXTI14 can fire. Ignore
   BUS_INT until lane power is up and settled (about 16 ms ramp plus margin).
+- **J302 (power boards) follows the same rule.** While EXT_PWR_FAULT (PA4) reads
+  low (a fault, or 24 V off so the power boards have no 3V3), keep UART2_TX (PA2,
+  CMD) and EXT_PWR_EN (PA5) low or Hi-Z. A high PA2/PA5 feeds the unpowered
+  power-board 3V3 bus through their pin clamps (CMD has no series resistor), so
+  FAULT may never read clean and the power MCUs may skip a proper POR. Read the
+  FAULT level at boot (EXTI is falling-edge only) and park PA2/PA5 first on a
+  FAULT edge or link loss. FAULT high does not mean "ready": a power board in
+  reset reads "no fault".
 - **USB_FAULT** is open drain. Keep the MCU pull-up on.
 - **PB4/PA15** come out of reset with JTAG pull-ups (NJTRST/JTDI). Any
   nRF→STM strap on them must be **active low**, so that an nRF in reset (pins
@@ -233,18 +249,19 @@ fault N (`panel_code.h`, printable sheet `ControlModule/LED_CODES.html`).
 
 ---
 
-## 3. Lane module (×6, 2 layers, identical image)
+## 3. Lane module (up to 6 per track, 10 boards to build; 4 layers, identical image)
 
 | Item | Value |
 |---|---|
 | MCU | U1. The symbol says STM32C531CCU6; CubeMX targets the STM32C542CCU6. 256 KB flash, 64 KB SRAM. |
 | Clock | **No crystal** (PH0/PH1 carry the sensor I²C). HSI/PSI at 144 MHz, ±1 %. SYNC cancels the drift. |
 | Supply | DVDD_3V3 straight from the chain (LANE_3V3 of the control module). C8 100 µF bulk at the input. No regulator on the board. |
-| Sensor | U2 VCNL4040M3OE on its own I²C1 (PH0 SDA / PH1 SCL, 2.2 k pull-ups), 7-bit address **0x60**, 400 kHz max. INT open drain on PA0 (10 k pull-up). Sensor VDD runs through a 22 Ω / 4.7 µF RC filter. The IR LED anode is fed **unfiltered** from 3.3 V with its own 4.7 µF (C6). IR pulses reach 200 mA. **The IR LED cathode (pin 5) must go to the driver (pin 2) and nowhere else** (net IRED_K; datasheet: "pins need to be connected together externally"). The first lane boards (2026-12) tied pins 2 and 5 to GND: the emitter sat across 3.3 V and burned out, and proximity reads 0. Fixed in the schematic 2026-12-03; the layout needs re-routing (pad 1 reached GND only through pad 2). |
-| LED | D1, red 5 mm, PB8 (TIM1_CH1 PWM) via 82 Ω, about 13–15 mA at full duty, active high |
+| Sensor | U2 VCNL4040M3OE on its own I²C1 (PH0 SDA / PH1 SCL, 2.2 k pull-ups), 7-bit address **0x60**, 400 kHz max. INT open drain on PA0 (10 k pull-up). Sensor VDD runs through a 22 Ω / 4.7 µF RC filter (C7). The IR LED anode is fed **unfiltered** from 3.3 V with its own 4.7 µF (C6). IR pulses reach 200 mA. **The IR LED cathode (pin 5) must go to the driver (pin 2) and nowhere else** (net IRED_K; datasheet: "pins need to be connected together externally"). The first lane boards (2026-12) tied pins 2 and 5 to GND: the emitter sat across 3.3 V and burned out, and proximity reads 0. Fixed in the schematic 2026-12-03 and **in the PCB 2026-12-20** (pads 2 and 5 joined under the package on IRED_K, pad 1 has its own GND trace). Rev 2 boards only. |
+| LED | D1 Dialight **521-8559F**, 5 mm water-clear RGB, **common anode** on DVDD_3V3. Leads in one row (1.27 mm, 1 RK, 2 A, 3 BK, 4 GK). Hole row parallel to the LED edge, 2 mm in, with the LED body centred on U2 (x = 100.0, the lane centre); the leads are bent 90° so the lens points over the edge toward the cars (footprint `PersonalLib:LED_D5.0mm-4_RGB_Bent90_Dialight_521-8559F`). The MCU sinks each cathode (**low = on**) on **TIM8**: PB4 CH2 red via R2 82 Ω, PB5 CH3 green via R7 33 Ω, PB6 CH4 blue via R8 33 Ω (0402, stacked just right of the LED). The anode runs on F.Cu down to R6.2 / the 3V3 pour. Red is about 12 mA (< 18 mA worst case). **Green/blue Vf is 2.5–3.7 V at 20 mA, which 3.3 V cannot drive to 20 mA**: expect about 7 mA on a typical part and much less on a high-Vf part. 33 Ω keeps a low-Vf part under the 20 mA pin limit. Balance white in firmware. |
 | Debug | J1 TC2030-NL (SWDIO PA13, SWCLK PA14, SWO PB3, NRST). SW1 is the reset button. |
 | BOOT0 | PH2-BOOT0 has a 10 k pull-down (R1) and test pad TP1. Not floating. |
-| Breakout | SPI1 test pads: TP6 CS (PB4), TP5 MOSI (PB5), TP4 MISO (PB6), TP3 SCLK (PB7, **AF6**). TP2 = 3V3. |
+| Decoupling | C1/C2/C4 4.7 µF on the VDD pins, C5 **2.2 µF on VCAP** (datasheet: 2.2 µF, ESR < 20 mΩ, ≥ 10 V), C3 2.2 µF on VREF+ (rev 2; both were 4.7 µF). |
+| Test pads | TP2 = 3V3, TP7 = GND. The rev 1 SPI1 breakout (TP3–TP6) was removed in rev 2: PB4–PB6 drive the RGB LED. |
 
 ### 3.1 Lane pin map
 
@@ -253,24 +270,65 @@ fault N (`panel_code.h`, printable sheet `ControlModule/LED_CODES.html`).
 | 5 | PH0 | SENS_SDA | I2C1_SDA (AF4) |
 | 6 | PH1 | SENS_SCL | I2C1_SCL (AF4) |
 | 10 | PA0 | SENS_INT | EXTI0 falling, also WKUP1 |
-| 11 | PA1 | CHAIN_OUT | → J2 pin 2 (next lane) |
+| 11 | PA1 | CHAIN_IN | ← J3 pin 2 (left header). Input with pull-down, EXTI1 both edges. **Rev 2**; was CHAIN_OUT in rev 1. |
 | 12 | PA2 | BUS_INT | Shared open-drain line, J2/J3 pin 9. Also WKUP2 and TIM2_CH3. |
 | 15 | PA5 | SYNC | TIM2_CH1 input capture (filter N8) |
-| 25 | PB12 | CHAIN_IN | ← J3 pin 2. Input with pull-down, EXTI both edges. |
+| 25 | PB12 | CHAIN_OUT | → J2 pin 2 (right socket, next lane). **Rev 2**; was CHAIN_IN in rev 1. |
 | 29 | PA8 | BUS_SDA | I3C1_SDA (AF2). No pull-up on the lane. |
 | 30 | PA9 | BUS_SCL | I3C1_SCL (AF2) |
-| 40–43 | PB4–PB7 | CS/MOSI/MISO/SCLK | SPI1 breakout pads |
-| 45 | PB8 | STATUS_LED | TIM1_CH1 (AF1) |
+| 40 | PB4 | LED_R | TIM8_CH2 (AF13), sinks the red cathode via R2. NJTRST: pulled up after reset, so red is off. |
+| 41 | PB5 | LED_G | TIM8_CH3 (AF13), sinks the green cathode via R7 |
+| 42 | PB6 | LED_B | TIM8_CH4 (AF13), sinks the blue cathode via R8 |
+| 43, 45 | PB7, PB8 | — | Free since rev 2 (PB8 was the red LED on TIM1_CH1) |
 
 ### 3.2 Lane connectors
 
-- **J3 IN:** right-angle male header on the right board edge. The control
-  module, or the upstream lane, plugs in here.
-- **J2 OUT:** right-angle female socket on the left board edge. The next lane
-  plugs in here.
-- **Pinout:** same as J301. Pins pass straight through, except pin 2:
-  CHAIN_IN on J3, CHAIN_OUT on J2.
-- **Order:** lane 1 is the board nearest the control module.
+- **Mounting (rev 2):** the boards hang over the track **upside down**:
+  F.Cu (VCNL4040, MCU, LED) faces the track and B.Cu (logo) faces up. The LED
+  edge faces the approaching cars.
+- **Seen from a car looking at the start lights**, the control module sits on
+  the **left** of the track. Lane 1 is the leftmost lane and the chain runs
+  left to right. Because the board is flipped about the LED axis, left/right
+  in that view equals left/right in the KiCad top view.
+- **J3 IN:** 2×5 right-angle **male** header on the **left** edge, on
+  **F.Cu** (the sensor side, facing the track once mounted), rotated 180° so
+  its pins stick out to the left. The control module or the lane to the left
+  plugs in here. Like the control module's header, it sits on the side that
+  faces the track.
+- **J2 OUT:** 2×5 right-angle **female** socket on the **right** edge, also on
+  F.Cu and rotated 180°. The next lane plugs in here. **The last (rightmost)
+  lane leaves J2 unfitted.**
+- **Pin numbers (rev 2) = J301 pin for pin.** Traced 2026-12-20 with the
+  real setup: control module flat, a straight 2×5 IDC ribbon from J301 lying
+  flat and running away from the board, and the lane on the far end with the
+  sensor down and the LED pointing right. Lane pin k then mates J301 pin k. The
+  header is rotated 180° on F.Cu, so **pin 1 (3V3) and pin 2 (CHAIN) sit at the
+  end away from the LED edge**. Odd pins are in the inner row:
+
+  | Pin | Signal | Pin | Signal |
+  |---|---|---|---|
+  | 9 (LED edge) | BUS_INT | 10 | GND |
+  | 7 | SYNC | 8 | GND |
+  | 5 | BUS_SDA | 6 | GND |
+  | 3 | BUS_SCL | 4 | GND |
+  | 1 (far from LED) | 3V3 | 2 | CHAIN (CHAIN_IN on J3, CHAIN_OUT on J2) |
+
+  This is the reverse of the rev 1 copper order, so the fan-outs were
+  re-routed on 2026-12-21:
+  - BUS_INT runs as one B.Cu lane along the top edge from J3.9 to J2.9. Its
+    MCU tap runs along the bottom edge and climbs to J3.9 through the slot
+    between the header rows.
+  - SYNC: on the left it rises beside the inner pins. On the right it loops
+    around the outside of J2 through the row gaps.
+  - SDA/SCL: on the left they change to F.Cu above H1 (return via at
+    82.0/97.0). On the right, SCL comes over on F.Cu to a via at 128.9/96.65
+    (return via at 128.9/95.6).
+  - CHAIN_OUT stays on F.Cu. CHAIN_IN has one via at 78.6/104.0 and no return
+    via (static level).
+  - DRC: 0 errors, 0 unconnected.
+- In rev 2, CHAIN_IN is PA1 and CHAIN_OUT is PB12. The pins swapped so the
+  existing copper could stay.
+- **Order:** lane 1 is the board nearest the control module (leftmost).
 
 ---
 
@@ -301,10 +359,9 @@ the protocol is in `SYSTEM_ARCHITECTURE.md`.
 
 | Hook | Hardware present | Intended |
 |---|---|---|
-| J302 pins 1–5 | EXT_PWR_EN, EXT_PWR_FAULT, USART2, GND | **Power Module** (`PowerModule/`, started 2026-12-03): 2 lanes per board, up to 3 identical boards plugged side by side on a 1×15 side bus (chain ID, same firmware). The leftmost (master) board's J401 pins 1-8 go to control J1 (5 V) + J302 pins 1-6 by female-female jumpers; it also receives the controller hub (RS-485). Polled multidrop UART: CMD broadcast, RSP open drain. It replaces the old transformers (one 24 V PSU), so the earlier isolation requirement no longer applies; see `PowerModule/POWER_MODULE_NOTES.md`. Per-lane current sense (deslot, false start, crash, position), per-lane voltage and current limit (red phase, stop-and-go, full course yellow). |
+| J302 pins 1–5 | EXT_PWR_EN, EXT_PWR_FAULT, USART2, GND | **Power Module** (`PowerModule/`, started 2026-12-03): 2 lanes per board, up to 3 identical boards plugged side by side on a 1×15 side bus (chain ID, same firmware). The leftmost (master) board's J401 pins 1-8 go to control J1 (5 V) + J302 pins 1-6 by female-female jumpers; it also receives the controller hub (RS-485). Polled multidrop UART at 460800 8N1: CMD broadcast, RSP open drain. No reverse-polarity protection on the 24 V input (rev 10). It replaces the old transformers (one 24 V PSU), so the earlier isolation requirement no longer applies; see `PowerModule/POWER_MODULE_NOTES.md`. Per-lane current sense (deslot, false start, crash, position), per-lane voltage and current limit (red phase, stop-and-go, full course yellow). |
 | J302 pins 6–8 | UART4, GND | Arduino with HDMI (TV output without a laptop?) |
 | J303 | SPI2 + 2 CS + 3V3 | Spare (display, SD card, …) |
-| Lane SPI pads | SPI1 on test pads | Experiments (extra lights per lane) |
 | PC14, PB9 | Unconnected pins | Spare GPIO |
 
 ---
@@ -334,7 +391,7 @@ v1 has no field update: every board is flashed over SWD / Tag-Connect.
   Measure on the bench.
 - **Lane chain current:** six lanes at the chosen sample rate and LED duty.
   Check LDO heat and PTC margin.
-- **J1 purpose and direction** (see §2.3).
+- **J1 and USB VBUS share one node** (see §2.3): USB first, then 24 V.
 - **USB VID/PID** for the "TimeTaker" descriptor (`SYSTEM_ARCHITECTURE.md` §8).
 - **Check AN2606** for the C5 USART1 bootloader pins. They decide whether a
   ROM path over the nRF is impossible, as assumed here.

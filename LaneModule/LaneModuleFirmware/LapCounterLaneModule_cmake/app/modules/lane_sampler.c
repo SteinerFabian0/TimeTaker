@@ -3,13 +3,11 @@
  */
 
 #include "lane_sampler.h"
-#include "lane_behavior.h"
 
 #include <stdbool.h>
 #include <stdint.h>
 
 #include "stm32_hal.h"
-#include "mx_gpio_default.h"
 #include "lane_regs.h"
 #include "lane_timer.h"
 #include "sync_time.h"
@@ -50,15 +48,6 @@ static volatile uint32_t samplerErrors;
 static volatile uint32_t samplerDrops;
 
 static void samplerAlarm(uint32_t dueLocal, uint32_t firedLocal);
-
-static void samplerMarker(bool active)
-{
-#if LANE_ENABLE_SCOPE_MARKER
-    HAL_GPIO_WritePin(CS_PORT, CS_PIN, active ? CS_ACTIVE_STATE : CS_INACTIVE_STATE);
-#else
-    (void)active;
-#endif
-}
 
 /* Whether the mainboard axis can be used for the grid right now. */
 static bool samplerAxisAligned(uint32_t nowLocal, uint64_t *nowMb)
@@ -131,7 +120,6 @@ static void samplerPush(uint32_t tLocal, uint16_t raw)
 /* Ends the current sample (any outcome) and moves on. */
 static void samplerFinish(void)
 {
-    samplerMarker(false);
     if (samplerOneShot) {
         samplerRunning = false;
         samplerGen++;
@@ -143,7 +131,6 @@ static void samplerFinish(void)
 static void samplerOnRead(laneStatus_e status, uint16_t value)
 {
     if (samplerOpGen != samplerGen || !samplerRunning) {
-        samplerMarker(false);
         return;
     }
     if (status == LANE_OK) {
@@ -159,7 +146,6 @@ static void samplerOnTrigger(laneStatus_e status, uint16_t value)
 {
     (void)value;
     if (samplerOpGen != samplerGen || !samplerRunning) {
-        samplerMarker(false);
         return;
     }
     if (status != LANE_OK) {
@@ -191,7 +177,6 @@ static void samplerAlarm(uint32_t dueLocal, uint32_t firedLocal)
          * fired late (ISR latency, a forced past-due alarm) must not move the
          * sample instant earlier than the IR pulse really was. */
         samplerTriggerLocal = firedLocal;
-        samplerMarker(true);
         laneStatus_e s = vcnl4040Trigger(samplerOnTrigger);
         if (s != LANE_OK) {
             if (s == LANE_ERR_I2C_BUSY) {
@@ -199,7 +184,6 @@ static void samplerAlarm(uint32_t dueLocal, uint32_t firedLocal)
             } else {
                 samplerErrors++;
             }
-            samplerMarker(false);
             samplerScheduleNext();
         }
     } else {
@@ -216,7 +200,6 @@ laneStatus_e laneSamplerInit(void)
     samplerRunning = false;
     samplerHead    = 0U;
     samplerTail    = 0U;
-    samplerMarker(false);
     return LANE_OK;
 }
 
@@ -255,7 +238,6 @@ void laneSamplerStop(void)
     samplerGen++;
     laneTimerCancelAlarm(LANE_TIMER_ALARM_SAMPLE);
     irqGuardExit(guard);
-    samplerMarker(false);
 }
 
 void laneSamplerSetPeriod(uint32_t periodUs)

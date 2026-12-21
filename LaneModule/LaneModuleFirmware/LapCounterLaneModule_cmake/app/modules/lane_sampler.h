@@ -3,9 +3,10 @@
  * from a TIM2 compare, so the sample instant is deterministic, and reads the
  * result back after the conversion time.
  *
- * Owns TIM2 alarm LANE_TIMER_ALARM_SAMPLE (CH2) and, with
- * LANE_ENABLE_SCOPE_MARKER, the CS pad TP6 (PB4): low from trigger to data,
- * so a scope shows the sample rate and the sensor latency.
+ * Owns TIM2 alarm LANE_TIMER_ALARM_SAMPLE (CH2). The rev 1 scope marker on
+ * TP6 (PB4) is gone: PB4 drives the red LED on rev 2. Sample rate and
+ * latency show as the I2C bursts on SENS_SCL around the IR pulse
+ * (BENCH_TESTS.md 4).
  *
  * One sample, all in interrupts:
  *   CH2 alarm at the due instant (TIM2 ISR, prio 1) -> vcnl4040Trigger

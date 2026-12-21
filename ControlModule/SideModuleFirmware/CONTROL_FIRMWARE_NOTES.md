@@ -29,7 +29,7 @@ Project: `LapCounterControlModule.ioc2` (STM32CubeMX2), set up 2026-11-16 from
 | PB15 | SYNC | TIM12_CH2 (AF2), 1 kHz PWM, 50 % |
 | PA6 | LANE_PWR_EN | GPIO out, init low (lane power off) |
 | PA5 | EXT_PWR_EN | GPIO out, init low |
-| PA4 | EXT_PWR_FAULT | Input pull-up, EXTI4 falling (active-low assumed) |
+| PA4 | EXT_PWR_FAULT | Input pull-up, EXTI4 falling. Active low (power board R408 10 k pull-ups; low on a fault or 24 V off) |
 | PB12 | USB_FAULT | TPD4S201 FLT* (open-drain, active-low): input pull-up, EXTI12 falling |
 | PA11 / PA12 | USB_DN / USB_DP | USB_DRD_FS device (PCD) |
 | PB6 / PB7 | UART1_TX / UART1_RX | USART1 to nRF52 (AF7). PB7 (RX) has the internal **pull-up**, so an nRF in reset (pins floating) reads as an idle line |
@@ -56,7 +56,7 @@ NRST and BOOT0 can also be driven by the nRF52 (P0.14 / P0.12). They need no Cub
 | TIM12 | SYNC master timebase: PSC 143 (1 MHz), ARR 999 → 1 kHz, CH2 PWM1 pulse 500 (rising edge at update), update IRQ | called |
 | TIM1 / TIM8 | LED PWM 1 kHz: PSC 143, ARR 999, PWM1, pulse 0 (dark), preload on | called |
 | USART1 | BLE link 460800 8N1, FIFO on, IRQ | called |
-| USART2 | J302 lane transformer 115200 8N1, IRQ | **generated only** |
+| USART2 | J302 power board link 460800 8N1, IRQ | **generated only**. Park PA2 (and PA5 EN) while FAULT reads low: HARDWARE_REFERENCE §2.7 |
 | UART4 | J302 Arduino 115200 8N1, IRQ | **generated only** |
 | SPI2 | Master, full duplex, mode 0, 8 bit, 4.5 Mbit/s, software CS, IRQ | **generated only** |
 | USB_DRD_FS | Device (PCD), FS, IRQ. No class stack (USBX/TinyUSB) chosen yet | called |

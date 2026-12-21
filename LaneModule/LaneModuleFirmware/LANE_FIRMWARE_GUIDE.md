@@ -77,27 +77,35 @@ config in flash. The same image runs on all six boards.
 | Debug | Tag-Connect TC2030-NL: SWDIO PA13, SWCLK PA14, SWO PB3, NRST. SW1 is the reset button. |
 | BOOT0 | PH2-BOOT0 has a 10 k pull-down (R1) and test pad TP1. **Not floating**, unlike the Yuhka C542 board (see §7, option bytes). |
 
-### Pin map (CubeMX labels = schematic nets)
+### Pin map (CubeMX labels = schematic nets, hardware rev 2)
+
+Rev 2 (PCB 2026-12-20/21, firmware ported 2026-12-21) swapped the CHAIN pins
+and replaced the red LED on PB8 with an RGB LED on TIM8; the SPI1 breakout
+(TP3–TP6) is gone. See `../../HARDWARE_REFERENCE.md` §3.
 
 | Pin | Port | CubeMX label | Schematic net | Function |
 |---|---|---|---|---|
 | 5 | PH0 | SENS_SDA | SENS_SDA | I2C1_SDA (AF4), VCNL4040, 2.2 k pull-up on board |
 | 6 | PH1 | SENS_SCL | SENS_SCL | I2C1_SCL (AF4), 2.2 k pull-up on board |
 | 10 | PA0 | SENS_INT | SENS_INT | VCNL4040 INT, open-drain active low, 10 k pull-up (R5). EXTI0, also WKUP1. |
-| 11 | PA1 | CHAIN_OUT | CHAIN_OUT | Enumeration output to the next lane (J2 pin 2) |
+| 11 | PA1 | CHAIN_IN | CHAIN_IN | Enumeration input from the upstream lane or mainboard (J3 pin 2). Pull-down, EXTI1 both edges. (Rev 1: CHAIN_OUT.) |
 | 12 | PA2 | BUS_INT | BUS_INT | Shared open-drain line on all boards and the mainboard (connector pin 9). Also WKUP2 and TIM2_CH3. |
 | 15 | PA5 | SYNC | SYNC | TIM2_CH1 (AF1) input capture. Also TIM2_ETR (AF14). |
-| 25 | PB12 | CHAIN_IN | CHAIN_IN | Enumeration input from the upstream lane or mainboard (J3 pin 2). EXTI12. |
+| 25 | PB12 | CHAIN_OUT | CHAIN_OUT | Enumeration output to the next lane (J2 pin 2). Push-pull, low at boot. (Rev 1: CHAIN_IN.) |
 | 29 | PA8 | BUS_SDA | BUS_SDA | I3C1_SDA (AF2). No pull-up on the lane; the mainboard provides it. |
 | 30 | PA9 | BUS_SCL | BUS_SCL | I3C1_SCL (AF2), push-pull from the mainboard |
-| 40 | PB4 | CS | CS | SPI breakout chip select, GPIO. NJTRST at reset with pull-up, so CS idles high through boot. |
-| 41 | PB5 | MOSI | MOSI | SPI1_MOSI (AF5), breakout pad |
-| 42 | PB6 | MISO | MISO | SPI1_MISO (AF6), breakout pad |
-| 43 | PB7 | SCLK | SCLK | SPI1_SCK (**AF6**, see §8 about the stale AF5) |
-| 45 | PB8 | LED_PWM | STATUS_LED | TIM1_CH1 (AF1) through 82 Ω into a red 5 mm LED to GND. About 13–15 mA at 100 % duty. |
+| 40 | PB4 | LED_R | LED_R | TIM8_CH2 (AF13), sinks the red cathode of D1 via R2 82 Ω. About 12 mA at 100 % duty. NJTRST at reset with pull-up, so red stays off through boot. |
+| 41 | PB5 | LED_G | LED_G | TIM8_CH3 (AF13), green cathode via R7 33 Ω. Only about 7 mA at 3.3 V (Vf 2.5–3.7 V). |
+| 42 | PB6 | LED_B | LED_B | TIM8_CH4 (AF13), blue cathode via R8 33 Ω. Only about 7 mA at 3.3 V. |
 | 34/37/39 | PA13/PA14/PB3 | — | SWDIO/SWCLK/SWO | Debug |
 
-All 20 unconnected pins are excluded in CubeMX.
+All 22 unconnected pins are excluded in CubeMX, PB7 and PB8 included (free
+since rev 2).
+
+D1 is a Dialight 521-8559F 5 mm RGB LED with a **common anode on DVDD_3V3**:
+a low pin lights its colour. The TIM8 channels run with polarity LOW, so the
+compare value is the lit time (duty = brightness), and the three pins have the
+GPIO pull-up on, so a disabled channel (Hi-Z) leaves its colour dark.
 
 ### Lane connectors (identical pinout, signals pass straight through)
 
@@ -111,8 +119,11 @@ All 20 unconnected pins are excluded in CubeMX.
 
 The connectors sit as follows:
 
-- **J3 IN:** male right-angle header, right board edge.
-- **J2 OUT:** female right-angle socket, left board edge.
+- **J3 IN:** male right-angle header, **left** board edge, on F.Cu (rev 2).
+- **J2 OUT:** female right-angle socket, **right** board edge, on F.Cu.
+
+Rev 2 boards hang upside down over the track (sensor side down); lane pin k
+mates control module J301 pin k (`../../HARDWARE_REFERENCE.md` §3.2).
 
 The mainboard feeds the IN header of the first lane. Lane 1 is the one nearest
 the mainboard.
@@ -185,7 +196,7 @@ position comes **only** from the chain:
 Rules that keep the chain consistent:
 
 - **CHAIN_OUT = (has dynamic address) AND (CHAIN_IN high).** Re-evaluate on
-  every change. EXTI12 fires on both edges for this.
+  every change. EXTI1 (CHAIN_IN, PA1) fires on both edges for this.
 - **CHAIN_IN falls:** the upstream lane reset or was unplugged. Drop CHAIN_OUT
   immediately, which cascades down. Forget the address and lane index, go to
   UNENUMERATED, and wait for CHAIN_IN to rise again.
@@ -194,8 +205,10 @@ Rules that keep the chain consistent:
 - **Debounce CHAIN_IN** over a few ms. It is a slow logic line through pin
   headers.
 - **In Standby:** CHAIN_OUT must keep its level. CubeMX enables GPIO retention
-  in Standby, but PB4 and the SWD pins are excluded from retention. Without
-  retention, a sleeping lane would make every downstream lane re-enumerate.
+  in Standby (all I/Os, `jtag_io` off): CHAIN_OUT (PB12) is retained; PB4
+  (NJTRST, the red LED) and the SWD pins are not, which only leaves red dark.
+  Without retention, a sleeping lane would make every downstream lane
+  re-enumerate.
 
 ### 3.3 Timebase (SYNC)
 
@@ -353,8 +366,16 @@ fallback for when IBI is not working.
 
 ### 3.7 LED (start light)
 
-- **Hardware:** TIM1_CH1 on PB8, 1 kHz PWM: prescaler 143, period 999, so duty
-  goes 0–1000 in 0.1 % steps. Starts at 0 % (dark). Compare preload is on.
+- **Hardware (rev 2):** RGB LED, TIM8 CH2/CH3/CH4 on PB4/PB5/PB6 (red,
+  green, blue), 1 kHz PWM: prescaler 143, period 999, so duty goes 0–1000 in
+  0.1 % steps. Polarity LOW (common anode, the pin sinks), so duty =
+  brightness. Starts at 0 % (dark). Compare preload is on.
+- **Colour:** `indicatorLedSetColor(r, g, b)`, 0–255 each, scales the
+  perceptual level per channel (`level × c / 255`, then the gamma). The default
+  is pure red (255, 0, 0), so every command below behaves exactly as on the
+  rev 1 red LED. The colour is not in `lane_protocol.h` yet; it is the hook for
+  a later protocol change. No white balance in the driver: green and blue get
+  only about 7 mA at 3.3 V against about 12 mA red.
 - **Commands:** off / on / brightness / blink (period, duty, count) /
   "apply at tick T".
 - **Scheduled actions are mandatory for the start sequence.** The mainboard
@@ -383,8 +404,8 @@ fallback for when IBI is not working.
   was; when SYNC aligns, the phase jumps to the shared one.
 - **Perceived brightness is not linear in duty:** use a gamma table, as the hub
   notes.
-- **Pin ownership:** only the LED module touches TIM1 and PB8. The pin is in
-  alternate-function mode, so a GPIO write does nothing.
+- **Pin ownership:** only the LED module touches TIM8 and PB4–PB6. The pins
+  are in alternate-function mode, so a GPIO write does nothing.
 
 ### 3.8 Sleep and power ("sleep individual modules")
 
@@ -421,17 +442,15 @@ Configured and saved 2026-11-10. The code generated from it compiles and links.
 | I2C1 | Sensor bus. 400 kHz, EV/ERR interrupts, priority 3. `get_last_errors` on. |
 | I3C1 | **Target** mode. IBI on with a 1-byte payload, hot-join on. Max read/write length 64. EV/ERR interrupts, priority 2. `get_last_errors` on. |
 | TIM2 | Timebase and SYNC capture, see §3.3 |
-| TIM1 | LED PWM, see §3.7. Output routed to PB8 (`chx_gpio`). |
+| TIM8 | RGB LED PWM, see §3.7. CH2/CH3/CH4 PWM1, polarity LOW, idle state SET, pulse 0, compare preload; outputs routed to PB4/PB5/PB6 (`chx_gpio`, AF13, pull-up). PSC 143, ARR 999, ARR preload. Rev 2 (replaces TIM1 on PB8). |
 | GPIO PA0 | SENS_INT: input, no pull, EXTI0 falling edge, priority **0** (highest; detection-related) |
-| GPIO PB12 | CHAIN_IN: input, **pull-down**, EXTI12 both edges, priority 6 |
-| GPIO PA1 | CHAIN_OUT: push-pull output, initial **low** |
+| GPIO PA1 | CHAIN_IN: input, **pull-down**, EXTI1 both edges, priority 6 (rev 2) |
+| GPIO PB12 | CHAIN_OUT: push-pull output, no pull, initial **low** (rev 2) |
 | GPIO PA2 | BUS_INT: **open-drain** output, initial **released (high)** |
-| GPIO PB4 | CS: push-pull output, initial **high** |
-| SPI1 | Master, 4.5 Mbit/s (suits wires on pads). Generated but **not called** at startup. |
 | PWR | WKUP1 (PA0) low polarity. GPIO retention in Standby. Stop1 runtime helpers. WKUP2 deliberately **not** configured at boot (§8). |
 | NVIC | 4 bits preemption, 0 sub. SysTick 15 (lowest). |
 | MPU / ICACHE | CubeMX defaults (ICACHE on, MPU on as required with ICACHE) |
-| Pinout | Every used signal pinned. The 20 unconnected pins excluded. |
+| Pinout | Every used signal pinned. The 22 unconnected pins excluded (PB7, PB8 since rev 2). |
 
 **Interrupt priority plan (keep it):**
 
@@ -441,7 +460,7 @@ Configured and saved 2026-11-10. The code generated from it compiles and links.
 | 1 | TIM2 (SYNC capture, sample trigger and scheduled LED compares) | Capture is in hardware; the ISR is bookkeeping but must not lag a period |
 | 2 | I3C1 EV/ERR | Respond to the mainboard |
 | 3 | I2C1 EV/ERR | Sensor transfers |
-| 6 | EXTI12 (CHAIN_IN) | Enumeration only |
+| 6 | EXTI1 (CHAIN_IN) | Enumeration only |
 | 15 | SysTick | HAL timebase |
 
 **Not configured yet:**
@@ -450,7 +469,6 @@ Configured and saved 2026-11-10. The code generated from it compiles and links.
   `docs/RELEASING.md` "After a CubeMX2 regeneration" notes.
 - **RTC, LPTIM1:** the hub uses LPTIM1 on LSI as its Stop1 wake timer. Add the
   same if timed NAPs are needed.
-- **SPI1 use:** spare breakout for later experiments.
 
 ---
 
@@ -522,7 +540,7 @@ app/
                 sense_manager.c/h sampler → vcnl4040 → lane_detect → event_fifo; holdoff, raw stream, calibration
                 bus_manager.c/h   lane_bus + lane_chain; turns register writes into calls on the
                                   sense manager, the LED and the scheduled-action queue
-  modules/      indicator_led     port of the hub driver to TIM1/PB8
+  modules/      indicator_led     port of the hub driver to TIM8 CH2-4 (RGB, rev 2)
                 sys_power         port of the hub's Stop1/Standby/WFI handling
                 fault_guard       port of the hub's watchdog/breadcrumb/boot-loop guard
                 vcnl4040          sensor driver (I2C1, interrupt-driven)
@@ -642,9 +660,10 @@ These came from bench time on the same MCU family. Read the named files.
    - When stopping, disable the channel first so the pin parks at idle low.
    - Only flip the state flag after the HAL call succeeded, because the new HAL
      traps on starting an already-running timer or stopping an idle one.
-   - **Difference:** the lane uses TIM1, an advanced timer, not TIM15. Check
-     that the HAL OC start enables the main output (MOE / BDTR). If not, the
-     pin stays dark.
+   - **Difference:** the lane uses TIM8 (TIM1 on rev 1), an advanced timer,
+     not TIM15, and three channels. The HAL OC start enables the main output
+     (MOE / BDTR), see §9. The pins sink a common-anode LED, so polarity is
+     LOW and the stopped pin parks high on its pull-up, not low.
 5. **C5 HAL `HAL_OK` is `0xEAEAEAEA`, not 0.** Always compare `== HAL_OK`, and
    make any host-test shim use the real value (`test/README.md`).
 6. **After a CubeMX2 regeneration**, see hub `docs/RELEASING.md`:
@@ -657,9 +676,11 @@ These came from bench time on the same MCU family. Read the named files.
    `lane_detect`, `event_fifo`, the `sync_time` mapping, the register and
    command parser, and the `lane_protocol.h` copy check.
 
-**CubeMX quirk:** the saved `.ioc2` shows PB7 SPI1_SCK as "AF5". That value is
-stale and unused. Generated code correctly uses `HAL_GPIO_AF_6` (verified by
-generating and building). Ignore it in the pinout view.
+**CubeMX quirk:** the saved `.ioc2` pinout store lists PB4/PB5 TIM8 as "AF2"
+(rev 1 had the same for PB7 SPI1_SCK, "AF5"). That value is stale and unused.
+Generated code correctly uses `HAL_GPIO_AF_13` for all three LED pins
+(verified by generating and building 2026-12-21). Ignore it in the pinout
+view.
 
 ---
 
@@ -692,11 +713,12 @@ the same die and peripherals as the C542.
 - [ ] **VCNL4040 force-mode conversion time** at the shortest PS_IT, the
       reachable sample rate, the IR current needed at 15 cm, and saturation on
       the foil.
-- [x] **TIM1 MOE** handling in the C5 HAL OC start (§8.4). **Resolved
+- [x] **TIM1/TIM8 MOE** handling in the C5 HAL OC start (§8.4). **Resolved
       (stm32c5xx_hal_tim.c):** `HAL_TIM_OC_StartChannel()` calls
       `LL_TIM_EnableAllOutputs()` (sets MOE) on every break-capable instance,
-      TIM1 included; `HAL_TIM_OC_StopChannel()` clears MOE once no channel is
-      left enabled. `indicator_led` relies on both; nothing extra needed.
+      TIM1 and TIM8 included; `HAL_TIM_OC_StopChannel()` clears MOE once no
+      channel is left enabled. `indicator_led` relies on both; nothing extra
+      needed.
 - [x] **SYNC frequency and epoch-marker scheme.** **Accepted for the control
       side as-is** on 2026-11-16 (`SYSTEM_ARCHITECTURE.md` §3). The control
       module's TIM12 already runs SYNC at 1 kHz from its crystal. Lane side
@@ -725,7 +747,8 @@ Each step should end in something observable on the bench:
 1. Generate the CMake project, build, flash over the Tag-Connect, and run an
    empty loop. Add `laneInit()`/`laneRun()`, `lane_status.h` and
    `lane_behavior.h`.
-2. **LED:** port `indicator_led` to TIM1. Test brightness, blink and gamma.
+2. **LED:** `indicator_led` on TIM8 (rev 2 RGB). Test brightness, blink,
+   gamma and each colour (`BENCH_TESTS.md` 1a).
 3. **TIM2 timebase:** free-running, then SYNC capture fed from a function
    generator or the Nucleo. Test the mapping math in host tests first.
 4. **VCNL4040 driver:** ID read, force-mode sample on a TIM2 compare schedule.
@@ -759,6 +782,27 @@ takes 38.75 KB of that on purpose: §3.6). Host tests: `test/run_all.sh`,
 added 2026-11-18 (`lane_protocol.h` 0.3), host-tested, not yet on the bench
 (BENCH_TESTS.md 11).
 
+**Hardware rev 2 port (2026-12-21).** The firmware and `.ioc2` now match the
+rev 2 lane PCB; nothing flashed yet:
+
+- `.ioc2` changed through the CubeMX2 CLI: SPI1 and TIM1 disabled, PB7/PB8
+  excluded, PA1 = CHAIN_IN (EXTI1, prio 6), PB12 = CHAIN_OUT, TIM8 CH2–4 on
+  PB4–PB6 (table in §4). Generated into a scratch copy; only the changed
+  `generated/` files were copied in (`mx_tim8.*` new, `mx_tim1.*` and
+  `mx_spi1.*` gone, `mx_gpio_default.*`, `mx_system.c`, `mx_rcc.c`,
+  `mx_hal_def.h`, `stm32c5xx_hal_conf.h`, the codegen cmake/gpdsc).
+- `indicator_led` drives three channels together and adds
+  `indicatorLedSetColor` / `indicatorLedGetColor` (default red); `lane_chain`
+  and the EXTI dispatch use EXTI1; the TP6 scope marker
+  (`LANE_ENABLE_SCOPE_MARKER`) is gone. Debug builds: `laneBenchRequest`
+  9/10/11/12 light red/green/blue/white at 100 %, 13 turns the LED off and
+  restores red.
+- Host tests: `host_led` runs against a three-channel fake TIM8 (colour
+  scaling, a refused compare write, a switch that fails between channels);
+  `test/mutate.py` 135 mutations, all killed.
+- Flash (text): debug 38.4 KB, release 34.6 KB. 0 warnings.
+- Bench: `BENCH_TESTS.md` 1a (each colour at 100 % duty, cathode currents).
+
 Seam review (2026-11-18, `SYSTEM_ARCHITECTURE.md` §13):
 
 - STATUS `schedulePending` is patched live in the read response (like
@@ -785,7 +829,7 @@ Seam review (2026-11-18, `SYSTEM_ARCHITECTURE.md` §13):
 | 8 Scheduled actions | Queue (8 deep, sorted, cancel-all, late fires at once and counts) host-tested; executor on TIM2 CH4 in `bus_manager` | `schedule_queue.*` |
 | 9 Sleep | IDLE: WFI every loop pass; COMMAND SLEEP 1 = sensor + LED off, addressable. WKUP1 disarmed at init (§8.1). Standby written to the hub's rules but not reachable (SLEEP 3 rejected). NAP not implemented (§9) | `sys_power.*` |
 | 10 fault_guard | Breadcrumb in `.noinit`, HardFault/unexpected-IRQ handlers, reset cause in host `resetCause` values, boot-loop guard -> PARKED (still enumerable), IWDG ~1.5 s via LL. Option-bytes script not written (needs a board) | `fault_guard.*` |
-| Debug hooks | SWO text trace (`laneTraceLevel` 0–3), TP6 scope marker, `laneBenchRequest`, `LANE_BENCH_STANDALONE` | `lane_trace.*`, `lane_behavior.h` |
+| Debug hooks | SWO text trace (`laneTraceLevel` 0–3), `laneBenchRequest`, `LANE_BENCH_STANDALONE` (the rev 1 TP6 scope marker went with the SPI pads) | `lane_trace.*`, `lane_behavior.h` |
 
 Decisions taken in this pass:
 
@@ -844,7 +888,8 @@ Collected with the control module's in `BRINGUP.md` ("Next CubeMX pass"):
 - IWDG: optional (fault_guard uses LL). If added, keep `USE_HAL_IWDG_MODULE`
   consistent and do not let `mx_system_init()` start it.
 - CRC block: optional (`image_crc.c` enables the clock with LL today).
-- Nothing else; pins unchanged.
+- Nothing else. (The rev 2 pin changes are done, see "Hardware rev 2 port"
+  above.)
 
 **Contract (`lane_protocol.h`) requests:** all taken into `lane_protocol.h`
 0.2 (SLEEP levels, CLEARED/holdoff semantics, `LANE_CFG_*` ranges checked on

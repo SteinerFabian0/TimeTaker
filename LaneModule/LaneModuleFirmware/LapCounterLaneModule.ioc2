@@ -509,7 +509,7 @@
     },
     "HAL_GPIO_PROJECT_USE_HAL": {
       "name": "HAL_GPIO_PROJECT_USE_HAL",
-      "value": 13,
+      "value": 12,
       "originator": "sw-config-semaphore"
     },
     "HAL_I3C_PROJECT_USE_HAL": {
@@ -519,11 +519,6 @@
     },
     "HAL_I2C_PROJECT_USE_HAL": {
       "name": "HAL_I2C_PROJECT_USE_HAL",
-      "value": 1,
-      "originator": "sw-config-semaphore"
-    },
-    "HAL_SPI_PROJECT_USE_HAL": {
-      "name": "HAL_SPI_PROJECT_USE_HAL",
       "value": 1,
       "originator": "sw-config-semaphore"
     },
@@ -613,10 +608,10 @@
       "swInstanceId": "659cc5de-aa07-4f6e-af93-4742ec00bdae"
     },
     {
-      "resourceId": "EXTI12",
-      "parentResourceId": "PB12",
+      "resourceId": "EXTI1",
+      "parentResourceId": "PA1",
       "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:GPIO@2.1.0#HAL GPIO Init",
-      "needId": "e2cb2129-4a20-4ebd-931a-b575f9987c53",
+      "needId": "c667f5a3-32f0-44f5-88e0-674a98a65abb",
       "needType": "need.exti.lines",
       "selector": "*",
       "entity": "peripheral.EVENTCTL",
@@ -641,8 +636,8 @@
       "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:GPIO@2.1.0#HAL GPIO Init",
       "componentInstanceId": "659cc5de-aa07-4f6e-af93-4742ec00bdae",
       "selector": "*",
-      "id": "e2cb2129-4a20-4ebd-931a-b575f9987c53",
-      "owner": "PB12",
+      "id": "c667f5a3-32f0-44f5-88e0-674a98a65abb",
+      "owner": "PA1",
       "propertyPath": ""
     }
   ]
@@ -720,13 +715,6 @@
           "used": true
         },
         {
-          "id": 29,
-          "name": "EXTI12",
-          "priority": 6,
-          "subpriority": 0,
-          "used": true
-        },
-        {
           "id": 48,
           "name": "I2C1_EV",
           "priority": 3,
@@ -753,6 +741,13 @@
           "priority": 2,
           "subpriority": 0,
           "used": true
+        },
+        {
+          "id": 18,
+          "name": "EXTI1",
+          "priority": 6,
+          "subpriority": 0,
+          "used": true
         }
       ],
       "needs": [
@@ -765,11 +760,6 @@
           "needId": "2d58449a-c85d-443a-b2d0-c1892f6689a9",
           "destination": "EXTI0",
           "owner": "EXTI0"
-        },
-        {
-          "needId": "1fa0e057-fa7c-4011-829f-2bcb162fc064",
-          "destination": "EXTI12",
-          "owner": "EXTI12"
         },
         {
           "needId": "0a575fd5-1caf-4ddf-8d04-926f0b0f3230",
@@ -790,6 +780,11 @@
           "needId": "baa1503c-16d6-47d6-b178-343e7f3360e2",
           "destination": "I3C1_ERR",
           "owner": "I3C1"
+        },
+        {
+          "needId": "b54b007a-b7fb-48fa-87f6-a10e674cea77",
+          "destination": "EXTI1",
+          "owner": "EXTI1"
         }
       ]
     }
@@ -813,16 +808,6 @@
       "selector": "*",
       "id": "2d58449a-c85d-443a-b2d0-c1892f6689a9",
       "owner": "EXTI0",
-      "propertyPath": ""
-    },
-    {
-      "needType": "need.interrupt.lines",
-      "projectUri": "cube:36cb5ff3-e727-4862-b164-acf00853ada7/221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
-      "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32 LL:EXTI@2.1.0#LL",
-      "componentInstanceId": "659cc5de-aa07-4f6e-af93-4742ec00bdae",
-      "selector": "*",
-      "id": "1fa0e057-fa7c-4011-829f-2bcb162fc064",
-      "owner": "EXTI12",
       "propertyPath": ""
     },
     {
@@ -863,6 +848,16 @@
       "selector": "ERR",
       "id": "baa1503c-16d6-47d6-b178-343e7f3360e2",
       "owner": "I3C1",
+      "propertyPath": ""
+    },
+    {
+      "needType": "need.interrupt.lines",
+      "projectUri": "cube:36cb5ff3-e727-4862-b164-acf00853ada7/221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
+      "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32 LL:EXTI@2.1.0#LL",
+      "componentInstanceId": "659cc5de-aa07-4f6e-af93-4742ec00bdae",
+      "selector": "*",
+      "id": "b54b007a-b7fb-48fa-87f6-a10e674cea77",
+      "owner": "EXTI1",
       "propertyPath": ""
     }
   ],
@@ -1165,41 +1160,20 @@
     "userConfigurations": [
       {
         "pin": {
-          "name": "PB4(NJTRST)",
-          "position": "40",
+          "name": "PA0",
+          "position": "10",
           "type": "gpio",
           "powerSource": "VDD",
           "ioStructureOptions": [
-            "f"
+            "a"
           ],
           "ioType": "I/O",
           "ioStructure": "FT",
-          "index": 4,
-          "port": "B"
+          "index": 0,
+          "port": "A"
         },
         "signal": {
-          "instance": "GPIOB",
-          "name": "GPIO",
-          "type": "user_gpio"
-        },
-        "pinned": true
-      },
-      {
-        "pin": {
-          "name": "PB12",
-          "position": "25",
-          "type": "gpio",
-          "powerSource": "VDD",
-          "ioStructureOptions": [
-            "f"
-          ],
-          "ioType": "I/O",
-          "ioStructure": "FT",
-          "index": 12,
-          "port": "B"
-        },
-        "signal": {
-          "instance": "GPIOB",
+          "instance": "GPIOA",
           "name": "GPIO",
           "type": "user_gpio"
         },
@@ -1228,27 +1202,6 @@
       },
       {
         "pin": {
-          "name": "PA0",
-          "position": "10",
-          "type": "gpio",
-          "powerSource": "VDD",
-          "ioStructureOptions": [
-            "a"
-          ],
-          "ioType": "I/O",
-          "ioStructure": "FT",
-          "index": 0,
-          "port": "A"
-        },
-        "signal": {
-          "instance": "GPIOA",
-          "name": "GPIO",
-          "type": "user_gpio"
-        },
-        "pinned": true
-      },
-      {
-        "pin": {
           "name": "PA2",
           "position": "12",
           "type": "gpio",
@@ -1263,6 +1216,27 @@
         },
         "signal": {
           "instance": "GPIOA",
+          "name": "GPIO",
+          "type": "user_gpio"
+        },
+        "pinned": true
+      },
+      {
+        "pin": {
+          "name": "PB12",
+          "position": "25",
+          "type": "gpio",
+          "powerSource": "VDD",
+          "ioStructureOptions": [
+            "f"
+          ],
+          "ioType": "I/O",
+          "ioStructure": "FT",
+          "index": 12,
+          "port": "B"
+        },
+        "signal": {
+          "instance": "GPIOB",
           "name": "GPIO",
           "type": "user_gpio"
         },
@@ -1314,6 +1288,81 @@
           "alternateFunctionId": "AF0"
         },
         "pinned": false,
+        "ownedByUser": false
+      },
+      {
+        "id": "3bc6d4a4-6f77-4d97-9fef-0d8fa6559810",
+        "needId": "3bc6d4a4-6f77-4d97-9fef-0d8fa6559810",
+        "pin": {
+          "name": "PA5",
+          "position": "15",
+          "type": "gpio",
+          "powerSource": "VDD",
+          "ioStructureOptions": [
+            "a"
+          ],
+          "ioType": "I/O",
+          "ioStructure": "TT",
+          "index": 5,
+          "port": "A"
+        },
+        "signal": {
+          "instance": "TIM2",
+          "name": "TIM2_CH1",
+          "type": "alternate",
+          "alternateFunctionId": "AF1"
+        },
+        "pinned": true,
+        "ownedByUser": true
+      },
+      {
+        "id": "5897eedb-b6b3-47eb-bbc6-6bfbb8c86a92",
+        "needId": "5897eedb-b6b3-47eb-bbc6-6bfbb8c86a92",
+        "pin": {
+          "name": "PA8",
+          "position": "29",
+          "type": "gpio",
+          "powerSource": "VDD",
+          "ioStructureOptions": [
+            "f"
+          ],
+          "ioType": "I/O",
+          "ioStructure": "FT",
+          "index": 8,
+          "port": "A"
+        },
+        "signal": {
+          "instance": "I3C1",
+          "name": "I3C1_SDA",
+          "type": "alternate",
+          "alternateFunctionId": "AF2"
+        },
+        "pinned": true,
+        "ownedByUser": false
+      },
+      {
+        "id": "3f3e1971-04d0-4674-9900-326a96458c26",
+        "needId": "3f3e1971-04d0-4674-9900-326a96458c26",
+        "pin": {
+          "name": "PA9",
+          "position": "30",
+          "type": "gpio",
+          "powerSource": "VDD",
+          "ioStructureOptions": [
+            "f"
+          ],
+          "ioType": "I/O",
+          "ioStructure": "FT",
+          "index": 9,
+          "port": "A"
+        },
+        "signal": {
+          "instance": "I3C1",
+          "name": "I3C1_SCL",
+          "type": "alternate",
+          "alternateFunctionId": "AF2"
+        },
+        "pinned": true,
         "ownedByUser": false
       },
       {
@@ -1392,10 +1441,11 @@
         "ownedByUser": false
       },
       {
-        "id": "30ee9d2d-0d43-493e-8eaf-22d5d8120039",
+        "id": "54dda155-ae4f-461a-8b93-0923c3be7ee8",
+        "needId": "54dda155-ae4f-461a-8b93-0923c3be7ee8",
         "pin": {
-          "name": "PB6",
-          "position": "42",
+          "name": "PB4(NJTRST)",
+          "position": "40",
           "type": "gpio",
           "powerSource": "VDD",
           "ioStructureOptions": [
@@ -1403,21 +1453,21 @@
           ],
           "ioType": "I/O",
           "ioStructure": "FT",
-          "index": 6,
+          "index": 4,
           "port": "B"
         },
         "signal": {
-          "instance": "SPI1",
-          "name": "SPI1_MISO",
+          "instance": "TIM8",
+          "name": "TIM8_CH2",
           "type": "alternate",
-          "alternateFunctionId": "AF6"
+          "alternateFunctionId": "AF2"
         },
-        "needId": "30ee9d2d-0d43-493e-8eaf-22d5d8120039",
         "pinned": true,
         "ownedByUser": false
       },
       {
-        "id": "2b15cdba-8339-4043-a7a9-b5f90fab04ce",
+        "id": "5bad6366-bc34-4c56-9652-a976ce9aafab",
+        "needId": "5bad6366-bc34-4c56-9652-a976ce9aafab",
         "pin": {
           "name": "PB5",
           "position": "41",
@@ -1432,59 +1482,8 @@
           "port": "B"
         },
         "signal": {
-          "instance": "SPI1",
-          "name": "SPI1_MOSI",
-          "type": "alternate",
-          "alternateFunctionId": "AF5"
-        },
-        "needId": "2b15cdba-8339-4043-a7a9-b5f90fab04ce",
-        "pinned": true,
-        "ownedByUser": false
-      },
-      {
-        "id": "e13147c0-7fee-40d2-8174-e82473436687",
-        "needId": "e13147c0-7fee-40d2-8174-e82473436687",
-        "pin": {
-          "name": "PB7",
-          "position": "43",
-          "type": "gpio",
-          "powerSource": "VDD",
-          "ioStructureOptions": [
-            "f"
-          ],
-          "ioType": "I/O",
-          "ioStructure": "FT",
-          "index": 7,
-          "port": "B"
-        },
-        "signal": {
-          "instance": "SPI1",
-          "name": "SPI1_SCK",
-          "type": "alternate",
-          "alternateFunctionId": "AF5"
-        },
-        "pinned": true,
-        "ownedByUser": false
-      },
-      {
-        "id": "5897eedb-b6b3-47eb-bbc6-6bfbb8c86a92",
-        "needId": "5897eedb-b6b3-47eb-bbc6-6bfbb8c86a92",
-        "pin": {
-          "name": "PA8",
-          "position": "29",
-          "type": "gpio",
-          "powerSource": "VDD",
-          "ioStructureOptions": [
-            "f"
-          ],
-          "ioType": "I/O",
-          "ioStructure": "FT",
-          "index": 8,
-          "port": "A"
-        },
-        "signal": {
-          "instance": "I3C1",
-          "name": "I3C1_SDA",
+          "instance": "TIM8",
+          "name": "TIM8_CH3",
           "type": "alternate",
           "alternateFunctionId": "AF2"
         },
@@ -1492,11 +1491,11 @@
         "ownedByUser": false
       },
       {
-        "id": "3f3e1971-04d0-4674-9900-326a96458c26",
-        "needId": "3f3e1971-04d0-4674-9900-326a96458c26",
+        "id": "cd9f1e15-331d-438f-a23c-00ef878ebf11",
+        "needId": "cd9f1e15-331d-438f-a23c-00ef878ebf11",
         "pin": {
-          "name": "PA9",
-          "position": "30",
+          "name": "PB6",
+          "position": "42",
           "type": "gpio",
           "powerSource": "VDD",
           "ioStructureOptions": [
@@ -1504,67 +1503,17 @@
           ],
           "ioType": "I/O",
           "ioStructure": "FT",
-          "index": 9,
-          "port": "A"
-        },
-        "signal": {
-          "instance": "I3C1",
-          "name": "I3C1_SCL",
-          "type": "alternate",
-          "alternateFunctionId": "AF2"
-        },
-        "pinned": true,
-        "ownedByUser": false
-      },
-      {
-        "id": "3bc6d4a4-6f77-4d97-9fef-0d8fa6559810",
-        "pin": {
-          "name": "PA5",
-          "position": "15",
-          "type": "gpio",
-          "powerSource": "VDD",
-          "ioStructureOptions": [
-            "a"
-          ],
-          "ioType": "I/O",
-          "ioStructure": "TT",
-          "index": 5,
-          "port": "A"
-        },
-        "signal": {
-          "instance": "TIM2",
-          "name": "TIM2_CH1",
-          "type": "alternate",
-          "alternateFunctionId": "AF1"
-        },
-        "needId": "3bc6d4a4-6f77-4d97-9fef-0d8fa6559810",
-        "pinned": true,
-        "ownedByUser": true
-      },
-      {
-        "id": "78f20848-eb74-4e5c-b318-47769bb5edde",
-        "pin": {
-          "name": "PB8",
-          "position": "45",
-          "type": "gpio",
-          "powerSource": "VDD",
-          "ioStructureOptions": [
-            "f"
-          ],
-          "ioType": "I/O",
-          "ioStructure": "FT",
-          "index": 8,
+          "index": 6,
           "port": "B"
         },
         "signal": {
-          "instance": "TIM1",
-          "name": "TIM1_CH1",
+          "instance": "TIM8",
+          "name": "TIM8_CH4",
           "type": "alternate",
-          "alternateFunctionId": "AF1"
+          "alternateFunctionId": "AF13"
         },
-        "needId": "78f20848-eb74-4e5c-b318-47769bb5edde",
         "pinned": true,
-        "ownedByUser": true
+        "ownedByUser": false
       }
     ]
   },
@@ -1588,7 +1537,9 @@
     "31",
     "32",
     "33",
-    "46"
+    "46",
+    "43",
+    "45"
   ],
   "pinout-labels": [
     {
@@ -1634,45 +1585,33 @@
       ]
     },
     {
-      "position": "43",
-      "labels": [
-        "SCLK"
-      ]
-    },
-    {
-      "position": "42",
-      "labels": [
-        "MISO"
-      ]
-    },
-    {
-      "position": "41",
-      "labels": [
-        "MOSI"
-      ]
-    },
-    {
-      "position": "40",
-      "labels": [
-        "CS"
-      ]
-    },
-    {
-      "position": "45",
-      "labels": [
-        "LED_PWM"
-      ]
-    },
-    {
       "position": "11",
       "labels": [
-        "CHAIN_OUT"
+        "CHAIN_IN"
       ]
     },
     {
       "position": "25",
       "labels": [
-        "CHAIN_IN"
+        "CHAIN_OUT"
+      ]
+    },
+    {
+      "position": "40",
+      "labels": [
+        "LED_R"
+      ]
+    },
+    {
+      "position": "41",
+      "labels": [
+        "LED_G"
+      ]
+    },
+    {
+      "position": "42",
+      "labels": [
+        "LED_B"
       ]
     }
   ],
@@ -1690,30 +1629,17 @@
       "name": "gpio_default",
       "pins": [
         {
-          "name": "PB4(NJTRST)",
-          "position": "40",
+          "name": "PA0",
+          "position": "10",
           "type": "gpio",
           "powerSource": "VDD",
           "ioStructureOptions": [
-            "f"
+            "a"
           ],
           "ioType": "I/O",
           "ioStructure": "FT",
-          "index": 4,
-          "port": "B"
-        },
-        {
-          "name": "PB12",
-          "position": "25",
-          "type": "gpio",
-          "powerSource": "VDD",
-          "ioStructureOptions": [
-            "f"
-          ],
-          "ioType": "I/O",
-          "ioStructure": "FT",
-          "index": 12,
-          "port": "B"
+          "index": 0,
+          "port": "A"
         },
         {
           "name": "PA1",
@@ -1729,19 +1655,6 @@
           "port": "A"
         },
         {
-          "name": "PA0",
-          "position": "10",
-          "type": "gpio",
-          "powerSource": "VDD",
-          "ioStructureOptions": [
-            "a"
-          ],
-          "ioType": "I/O",
-          "ioStructure": "FT",
-          "index": 0,
-          "port": "A"
-        },
-        {
           "name": "PA2",
           "position": "12",
           "type": "gpio",
@@ -1753,6 +1666,19 @@
           "ioStructure": "TT",
           "index": 2,
           "port": "A"
+        },
+        {
+          "name": "PB12",
+          "position": "25",
+          "type": "gpio",
+          "powerSource": "VDD",
+          "ioStructureOptions": [
+            "f"
+          ],
+          "ioType": "I/O",
+          "ioStructure": "FT",
+          "index": 12,
+          "port": "B"
         }
       ]
     }
@@ -1822,33 +1748,6 @@
       "instanceName": "I2C1"
     },
     {
-      "id": "e13147c0-7fee-40d2-8174-e82473436687",
-      "needId": "e13147c0-7fee-40d2-8174-e82473436687",
-      "softwareProjectId": "221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
-      "componentInstanceId": "016652da-126a-4ae2-b249-abc7773b1638",
-      "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:SPI@2.1.0#HAL CORE GPIO DMA Init and SPI",
-      "signal": "SPI1_SCK",
-      "instanceName": "SPI1"
-    },
-    {
-      "id": "30ee9d2d-0d43-493e-8eaf-22d5d8120039",
-      "needId": "30ee9d2d-0d43-493e-8eaf-22d5d8120039",
-      "softwareProjectId": "221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
-      "componentInstanceId": "016652da-126a-4ae2-b249-abc7773b1638",
-      "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:SPI@2.1.0#HAL CORE GPIO DMA Init and SPI",
-      "signal": "SPI1_MISO",
-      "instanceName": "SPI1"
-    },
-    {
-      "id": "2b15cdba-8339-4043-a7a9-b5f90fab04ce",
-      "needId": "2b15cdba-8339-4043-a7a9-b5f90fab04ce",
-      "softwareProjectId": "221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
-      "componentInstanceId": "016652da-126a-4ae2-b249-abc7773b1638",
-      "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:SPI@2.1.0#HAL CORE GPIO DMA Init and SPI",
-      "signal": "SPI1_MOSI",
-      "instanceName": "SPI1"
-    },
-    {
       "id": "3bc6d4a4-6f77-4d97-9fef-0d8fa6559810",
       "needId": "3bc6d4a4-6f77-4d97-9fef-0d8fa6559810",
       "softwareProjectId": "221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
@@ -1858,13 +1757,31 @@
       "instanceName": "TIM2"
     },
     {
-      "id": "78f20848-eb74-4e5c-b318-47769bb5edde",
-      "needId": "78f20848-eb74-4e5c-b318-47769bb5edde",
+      "id": "54dda155-ae4f-461a-8b93-0923c3be7ee8",
+      "needId": "54dda155-ae4f-461a-8b93-0923c3be7ee8",
       "softwareProjectId": "221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
-      "componentInstanceId": "bb88b26b-a794-4136-bba1-4e0e26477921",
+      "componentInstanceId": "b6dab886-f761-404a-9a97-5fa18a51f5ec",
       "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:TIM@2.1.0#HAL CORE GPIO DMA Init and TIM",
-      "signal": "TIM1_CH1",
-      "instanceName": "TIM1"
+      "signal": "TIM8_CH2",
+      "instanceName": "TIM8"
+    },
+    {
+      "id": "5bad6366-bc34-4c56-9652-a976ce9aafab",
+      "needId": "5bad6366-bc34-4c56-9652-a976ce9aafab",
+      "softwareProjectId": "221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
+      "componentInstanceId": "b6dab886-f761-404a-9a97-5fa18a51f5ec",
+      "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:TIM@2.1.0#HAL CORE GPIO DMA Init and TIM",
+      "signal": "TIM8_CH3",
+      "instanceName": "TIM8"
+    },
+    {
+      "id": "cd9f1e15-331d-438f-a23c-00ef878ebf11",
+      "needId": "cd9f1e15-331d-438f-a23c-00ef878ebf11",
+      "softwareProjectId": "221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
+      "componentInstanceId": "b6dab886-f761-404a-9a97-5fa18a51f5ec",
+      "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:TIM@2.1.0#HAL CORE GPIO DMA Init and TIM",
+      "signal": "TIM8_CH4",
+      "instanceName": "TIM8"
     }
   ],
   "pinout-user-settings": {
@@ -2014,22 +1931,17 @@ solution:
       "driverConfigurationId": "8c1d12c6-ddf3-4ada-acf1-28c36bbfe22d",
       "mode": "I2C"
     },
-    "SPI1": {
-      "driverId": "STMicroelectronics::Device:STM32CubeMX2 Config:SPI",
-      "driverConfigurationId": "016652da-126a-4ae2-b249-abc7773b1638",
-      "mode": "SPI"
-    },
     "TIM2": {
       "driverId": "STMicroelectronics::Device:STM32CubeMX2 Config:TIM",
       "driverConfigurationId": "7df1d0ca-d9ad-4533-b8de-bd08e49631c4"
     },
-    "TIM1": {
-      "driverId": "STMicroelectronics::Device:STM32CubeMX2 Config:TIM",
-      "driverConfigurationId": "bb88b26b-a794-4136-bba1-4e0e26477921"
-    },
     "PWR": {
-      "driverConfigurationId": "ddbc2f3b-eea1-46f3-8093-259ce8680ffa",
-      "driverId": "STMicroelectronics::Device:STM32CubeMX2 Config:PWR"
+      "driverId": "STMicroelectronics::Device:STM32CubeMX2 Config:PWR",
+      "driverConfigurationId": "ddbc2f3b-eea1-46f3-8093-259ce8680ffa"
+    },
+    "TIM8": {
+      "driverConfigurationId": "b6dab886-f761-404a-9a97-5fa18a51f5ec",
+      "driverId": "STMicroelectronics::Device:STM32CubeMX2 Config:TIM"
     }
   }
 }"""
@@ -3258,19 +3170,8 @@ solution:
                   "peripheral": "I2C"
                 },
                 {
-                  "_foreignKey": "SPI1",
-                  "_rank": 3,
-                  "callable": false,
-                  "generated": true,
-                  "hw_instance": "SPI1",
-                  "layer": "HAL",
-                  "mode": "",
-                  "name": "mx_spi1_init",
-                  "peripheral": "SPI"
-                },
-                {
                   "_foreignKey": "gpio_default",
-                  "_rank": 4,
+                  "_rank": 3,
                   "callable": true,
                   "generated": true,
                   "hw_instance": "gpio_default",
@@ -3281,7 +3182,7 @@ solution:
                 },
                 {
                   "_foreignKey": "TIM2",
-                  "_rank": 5,
+                  "_rank": 4,
                   "callable": true,
                   "generated": true,
                   "hw_instance": "TIM2",
@@ -3291,14 +3192,14 @@ solution:
                   "peripheral": "TIM"
                 },
                 {
-                  "_foreignKey": "TIM1",
-                  "_rank": 6,
+                  "_foreignKey": "TIM8",
+                  "_rank": 5,
                   "callable": true,
                   "generated": true,
-                  "hw_instance": "TIM1",
+                  "hw_instance": "TIM8",
                   "layer": "HAL",
                   "mode": "",
-                  "name": "mx_tim1_init",
+                  "name": "mx_tim8_init",
                   "peripheral": "TIM"
                 }
               ],
@@ -3686,133 +3587,9 @@ solution:
           }
         }
       ],
-      "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:SPI@2.1.0#HAL CORE GPIO DMA Init and SPI": [
-        {
-          "index": 10,
-          "instanceId": "016652da-126a-4ae2-b249-abc7773b1638",
-          "entity": "peripheral.spi",
-          "settings": {
-            "parameters": {
-              "info": {
-                "labels": [],
-                "layer": "HAL",
-                "init_type": "enabled"
-              },
-              "basic": {
-                "mode": "MASTER",
-                "direction": "FULL_DUPLEX",
-                "data_size": {
-                  "data_width": 8,
-                  "extend_data_width": false
-                },
-                "timing": {
-                  "clock_polarity": "LOW",
-                  "clock_phase": 1,
-                  "baud_rate": "4.5 MBits/s",
-                  "baud_rate_prescaler": 32,
-                  "clock_source": "APB2_Peripheral_Clock",
-                  "clock_source_frequency": "144 MHz"
-                },
-                "first_bit": "MSB_FIRST",
-                "nss_pin_management": "INTERNAL"
-              },
-              "additional": {
-                "enable_ti_mode": "DisableTI",
-                "set_fifo_threshold": "1",
-                "spi_io_configuration": {
-                  "enable_mosi_miso_swap": false,
-                  "lock_io_config": false,
-                  "enable_master_keep_io_state": false
-                },
-                "enable_crc": false,
-                "enable_delay_read_data_sampling": false,
-                "enable_master_receiver_auto_susp": false,
-                "ready_pin_configuration": {
-                  "enable_ready_pin": false
-                },
-                "set_midi_idleness_delay": "0"
-              },
-              "system": {
-                "gpio": {
-                  "gpio_sck": {
-                    "needs": [
-                      {
-                        "needType": "need.pinout.signals",
-                        "projectUri": "cube:36cb5ff3-e727-4862-b164-acf00853ada7/221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
-                        "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:SPI@2.1.0#HAL CORE GPIO DMA Init and SPI",
-                        "componentInstanceId": "016652da-126a-4ae2-b249-abc7773b1638",
-                        "selector": "SCK",
-                        "id": "e13147c0-7fee-40d2-8174-e82473436687",
-                        "owner": "SPI1",
-                        "constraints": {
-                          "mode": {
-                            "const": "ALTERNATE"
-                          },
-                          "speed": {
-                            "default": "HIGH"
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "gpio_miso": {
-                    "needs": [
-                      {
-                        "needType": "need.pinout.signals",
-                        "projectUri": "cube:36cb5ff3-e727-4862-b164-acf00853ada7/221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
-                        "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:SPI@2.1.0#HAL CORE GPIO DMA Init and SPI",
-                        "componentInstanceId": "016652da-126a-4ae2-b249-abc7773b1638",
-                        "selector": "MISO",
-                        "id": "30ee9d2d-0d43-493e-8eaf-22d5d8120039",
-                        "owner": "SPI1",
-                        "constraints": {
-                          "mode": {
-                            "const": "ALTERNATE"
-                          },
-                          "speed": {
-                            "default": "HIGH"
-                          }
-                        }
-                      }
-                    ]
-                  },
-                  "gpio_mosi": {
-                    "needs": [
-                      {
-                        "needType": "need.pinout.signals",
-                        "projectUri": "cube:36cb5ff3-e727-4862-b164-acf00853ada7/221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
-                        "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:SPI@2.1.0#HAL CORE GPIO DMA Init and SPI",
-                        "componentInstanceId": "016652da-126a-4ae2-b249-abc7773b1638",
-                        "selector": "MOSI",
-                        "id": "2b15cdba-8339-4043-a7a9-b5f90fab04ce",
-                        "owner": "SPI1",
-                        "constraints": {
-                          "mode": {
-                            "const": "ALTERNATE"
-                          },
-                          "speed": {
-                            "default": "HIGH"
-                          }
-                        }
-                      }
-                    ]
-                  }
-                },
-                "dma": {
-                  "enable_dma_tx": false,
-                  "enable_dma_rx": false
-                },
-                "nvic": {
-                  "enable_interrupt": false
-                }
-              }
-            }
-          }
-        }
-      ],
       "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:GPIO@2.1.0#HAL GPIO Init": [
         {
-          "index": 11,
+          "index": 10,
           "instanceId": "659cc5de-aa07-4f6e-af93-4742ec00bdae",
           "entity": "gpio.groups",
           "settings": {
@@ -3848,13 +3625,22 @@ solution:
                 {
                   "_foreignKey": "PA1",
                   "basic": {
-                    "mode": "OUTPUT",
-                    "pull": "NO",
-                    "enable_exti": false,
-                    "output_active_state": "SET",
-                    "output_init_state": "RESET",
-                    "output_type": "PUSHPULL",
-                    "speed": "LOW"
+                    "mode": "INPUT",
+                    "pull": "DOWN",
+                    "enable_exti": true,
+                    "exti_config": {
+                      "needs": [
+                        {
+                          "needType": "need.exti.lines",
+                          "projectUri": "cube:36cb5ff3-e727-4862-b164-acf00853ada7/221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
+                          "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:GPIO@2.1.0#HAL GPIO Init",
+                          "componentInstanceId": "659cc5de-aa07-4f6e-af93-4742ec00bdae",
+                          "selector": "*",
+                          "id": "c667f5a3-32f0-44f5-88e0-674a98a65abb",
+                          "owner": "PA1"
+                        }
+                      ]
+                    }
                   },
                   "label_name": []
                 },
@@ -3872,37 +3658,15 @@ solution:
                   "label_name": []
                 },
                 {
-                  "_foreignKey": "PB4(NJTRST)",
+                  "_foreignKey": "PB12",
                   "basic": {
                     "mode": "OUTPUT",
                     "pull": "NO",
                     "enable_exti": false,
-                    "output_active_state": "RESET",
-                    "output_init_state": "SET",
+                    "output_active_state": "SET",
+                    "output_init_state": "RESET",
                     "output_type": "PUSHPULL",
-                    "speed": "MEDIUM"
-                  },
-                  "label_name": []
-                },
-                {
-                  "_foreignKey": "PB12",
-                  "basic": {
-                    "mode": "INPUT",
-                    "pull": "DOWN",
-                    "enable_exti": true,
-                    "exti_config": {
-                      "needs": [
-                        {
-                          "needType": "need.exti.lines",
-                          "projectUri": "cube:36cb5ff3-e727-4862-b164-acf00853ada7/221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
-                          "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:GPIO@2.1.0#HAL GPIO Init",
-                          "componentInstanceId": "659cc5de-aa07-4f6e-af93-4742ec00bdae",
-                          "selector": "*",
-                          "id": "e2cb2129-4a20-4ebd-931a-b575f9987c53",
-                          "owner": "PB12"
-                        }
-                      ]
-                    }
+                    "speed": "LOW"
                   },
                   "label_name": []
                 }
@@ -3913,7 +3677,7 @@ solution:
       ],
       "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:TIM@2.1.0#HAL CORE GPIO DMA Init and TIM": [
         {
-          "index": 12,
+          "index": 11,
           "instanceId": "7df1d0ca-d9ad-4533-b8de-bd08e49631c4",
           "entity": "peripheral.tim",
           "settings": {
@@ -4143,7 +3907,7 @@ solution:
         },
         {
           "index": 13,
-          "instanceId": "bb88b26b-a794-4136-bba1-4e0e26477921",
+          "instanceId": "b6dab886-f761-404a-9a97-5fa18a51f5ec",
           "entity": "peripheral.tim_adv",
           "settings": {
             "parameters": {
@@ -4169,16 +3933,52 @@ solution:
                   "enable_dma_trgi": false
                 },
                 "gpio": {
-                  "gpio_config_channel_1": {
+                  "gpio_config_channel_2": {
                     "needs": [
                       {
                         "needType": "need.pinout.signals",
                         "projectUri": "cube:36cb5ff3-e727-4862-b164-acf00853ada7/221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
                         "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:TIM@2.1.0#HAL CORE GPIO DMA Init and TIM",
-                        "componentInstanceId": "bb88b26b-a794-4136-bba1-4e0e26477921",
-                        "selector": "CH1",
-                        "id": "78f20848-eb74-4e5c-b318-47769bb5edde",
-                        "owner": "TIM1",
+                        "componentInstanceId": "b6dab886-f761-404a-9a97-5fa18a51f5ec",
+                        "selector": "CH2",
+                        "id": "54dda155-ae4f-461a-8b93-0923c3be7ee8",
+                        "owner": "TIM8",
+                        "constraints": {
+                          "mode": {
+                            "const": "ALTERNATE"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "gpio_config_channel_3": {
+                    "needs": [
+                      {
+                        "needType": "need.pinout.signals",
+                        "projectUri": "cube:36cb5ff3-e727-4862-b164-acf00853ada7/221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
+                        "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:TIM@2.1.0#HAL CORE GPIO DMA Init and TIM",
+                        "componentInstanceId": "b6dab886-f761-404a-9a97-5fa18a51f5ec",
+                        "selector": "CH3",
+                        "id": "5bad6366-bc34-4c56-9652-a976ce9aafab",
+                        "owner": "TIM8",
+                        "constraints": {
+                          "mode": {
+                            "const": "ALTERNATE"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  "gpio_config_channel_4": {
+                    "needs": [
+                      {
+                        "needType": "need.pinout.signals",
+                        "projectUri": "cube:36cb5ff3-e727-4862-b164-acf00853ada7/221b8ddd-b2b7-4a03-94c0-e5989cd20a84",
+                        "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:TIM@2.1.0#HAL CORE GPIO DMA Init and TIM",
+                        "componentInstanceId": "b6dab886-f761-404a-9a97-5fa18a51f5ec",
+                        "selector": "CH4",
+                        "id": "cd9f1e15-331d-438f-a23c-00ef878ebf11",
+                        "owner": "TIM8",
                         "constraints": {
                           "mode": {
                             "const": "ALTERNATE"
@@ -4192,6 +3992,10 @@ solution:
               "channels": [
                 {
                   "_foreignKey": "CC1",
+                  "use_channel": false
+                },
+                {
+                  "_foreignKey": "CC2",
                   "use_channel": true,
                   "channel_direction": "Output",
                   "output_configuration": {
@@ -4206,10 +4010,10 @@ solution:
                       "use_channel": true,
                       "break_mode": "IMMEDIATE",
                       "chx_gpio": true,
-                      "idle_state": "RESET",
+                      "idle_state": "SET",
                       "labels": [],
                       "output_override": "RESET",
-                      "polarity": "HIGH"
+                      "polarity": "LOW"
                     },
                     "ocxn_channel_configuration": {
                       "use_complementary_channel": false
@@ -4217,16 +4021,56 @@ solution:
                   }
                 },
                 {
-                  "_foreignKey": "CC2",
-                  "use_channel": false
-                },
-                {
                   "_foreignKey": "CC3",
-                  "use_channel": false
+                  "use_channel": true,
+                  "channel_direction": "Output",
+                  "output_configuration": {
+                    "compare_unit_configuration": {
+                      "mode": "PWM1",
+                      "pulse": 0,
+                      "fast_mode": false,
+                      "ocref_clear": false,
+                      "preload": true
+                    },
+                    "ocx_channel_configuration": {
+                      "use_channel": true,
+                      "break_mode": "IMMEDIATE",
+                      "chx_gpio": true,
+                      "idle_state": "SET",
+                      "labels": [],
+                      "output_override": "RESET",
+                      "polarity": "LOW"
+                    },
+                    "ocxn_channel_configuration": {
+                      "use_complementary_channel": false
+                    }
+                  }
                 },
                 {
                   "_foreignKey": "CC4",
-                  "use_channel": false
+                  "use_channel": true,
+                  "channel_direction": "Output",
+                  "output_configuration": {
+                    "compare_unit_configuration": {
+                      "mode": "PWM1",
+                      "pulse": 0,
+                      "fast_mode": false,
+                      "ocref_clear": false,
+                      "preload": true
+                    },
+                    "ocx_channel_configuration": {
+                      "use_channel": true,
+                      "break_mode": "IMMEDIATE",
+                      "chx_gpio": true,
+                      "idle_state": "SET",
+                      "labels": [],
+                      "output_override": "RESET",
+                      "polarity": "LOW"
+                    },
+                    "ocxn_channel_configuration": {
+                      "use_complementary_channel": false
+                    }
+                  }
                 },
                 {
                   "_foreignKey": "CC5",
@@ -4277,7 +4121,7 @@ solution:
                       "AFI"
                     ],
                     "entity": "peripheral.interconnect.external input trigger",
-                    "queryId": "d6dabd61-1b4a-4d24-85aa-04e128c12e61"
+                    "queryId": "5ec279c8-f293-4991-9b96-8d5239bc1b3a"
                   },
                   "polarity": "NONINVERTED",
                   "filter_etr": "FDIV1",
@@ -4331,7 +4175,7 @@ solution:
                             "polarity": "NONINVERTED"
                           },
                           {
-                            "_foreignKey": "TIM8_BKIN",
+                            "_foreignKey": "TIM1_BKIN",
                             "enable_break_input_source": false
                           },
                           {
@@ -4367,7 +4211,7 @@ solution:
                             "polarity": "NONINVERTED"
                           },
                           {
-                            "_foreignKey": "TIM8_BKIN2",
+                            "_foreignKey": "TIM1_BKIN2",
                             "enable_break_input_source": false
                           }
                         ],
@@ -4397,7 +4241,7 @@ solution:
                         "comp1_out"
                       ],
                       "entity": "peripheral.interconnect.clear signal input trigger",
-                      "queryId": "c7ca977e-2878-4478-885c-86d9ca9dfb82"
+                      "queryId": "aab2a395-97b5-4fe9-8134-d39cf08035a3"
                     },
                     "ocref_clear_source_etr": false
                   },
@@ -4416,17 +4260,17 @@ solution:
                     "mode": "DISABLED",
                     "trigger_input": "ITR",
                     "internal_trigger": {
-                      "id": "ITR2__internal_input_trigger",
+                      "id": "ITR0__internal_input_trigger",
                       "direction": "input",
-                      "source": "tim2_trgo",
+                      "source": "tim1_trgo",
                       "type": "internal input trigger",
-                      "instance": "TIM2",
-                      "ip_signal": "ITR2",
+                      "instance": "TIM1",
+                      "ip_signal": "ITR0",
                       "source_destination": [
-                        "tim2_trgo"
+                        "tim1_trgo"
                       ],
                       "entity": "peripheral.interconnect.internal input trigger",
-                      "queryId": "f6acc7ea-cfaa-4c8a-9aec-1a785b83de4c"
+                      "queryId": "eb2d9993-c99d-48c9-8af0-377885d54ce4"
                     }
                   }
                 }
@@ -4464,7 +4308,7 @@ solution:
       ],
       "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32CubeMX2 Config:PWR@2.1.0#HAL CORE GPIO Init and PWR": [
         {
-          "index": 14,
+          "index": 12,
           "instanceId": "ddbc2f3b-eea1-46f3-8093-259ce8680ffa",
           "entity": "peripheral.pwr",
           "settings": {
@@ -4680,57 +4524,6 @@ solution:
         },
         {
           "index": 7,
-          "needId": "e13147c0-7fee-40d2-8174-e82473436687",
-          "rootId": "016652da-126a-4ae2-b249-abc7773b1638",
-          "needType": "need.pinout.signals",
-          "parentId": "016652da-126a-4ae2-b249-abc7773b1638",
-          "settings": {
-            "label_name": [],
-            "basic": {
-              "mode": "ALTERNATE",
-              "pull": "NO",
-              "enable_exti": false,
-              "output_type": "PUSHPULL",
-              "speed": "HIGH"
-            }
-          }
-        },
-        {
-          "index": 8,
-          "needId": "30ee9d2d-0d43-493e-8eaf-22d5d8120039",
-          "rootId": "016652da-126a-4ae2-b249-abc7773b1638",
-          "needType": "need.pinout.signals",
-          "parentId": "016652da-126a-4ae2-b249-abc7773b1638",
-          "settings": {
-            "label_name": [],
-            "basic": {
-              "mode": "ALTERNATE",
-              "pull": "NO",
-              "enable_exti": false,
-              "output_type": "PUSHPULL",
-              "speed": "HIGH"
-            }
-          }
-        },
-        {
-          "index": 9,
-          "needId": "2b15cdba-8339-4043-a7a9-b5f90fab04ce",
-          "rootId": "016652da-126a-4ae2-b249-abc7773b1638",
-          "needType": "need.pinout.signals",
-          "parentId": "016652da-126a-4ae2-b249-abc7773b1638",
-          "settings": {
-            "label_name": [],
-            "basic": {
-              "mode": "ALTERNATE",
-              "pull": "NO",
-              "enable_exti": false,
-              "output_type": "PUSHPULL",
-              "speed": "HIGH"
-            }
-          }
-        },
-        {
-          "index": 10,
           "needId": "3bc6d4a4-6f77-4d97-9fef-0d8fa6559810",
           "rootId": "7df1d0ca-d9ad-4533-b8de-bd08e49631c4",
           "needType": "need.pinout.signals",
@@ -4747,16 +4540,50 @@ solution:
           }
         },
         {
-          "index": 13,
-          "needId": "78f20848-eb74-4e5c-b318-47769bb5edde",
-          "rootId": "bb88b26b-a794-4136-bba1-4e0e26477921",
+          "index": 10,
+          "needId": "54dda155-ae4f-461a-8b93-0923c3be7ee8",
+          "rootId": "b6dab886-f761-404a-9a97-5fa18a51f5ec",
           "needType": "need.pinout.signals",
-          "parentId": "bb88b26b-a794-4136-bba1-4e0e26477921",
+          "parentId": "b6dab886-f761-404a-9a97-5fa18a51f5ec",
           "settings": {
             "label_name": [],
             "basic": {
               "mode": "ALTERNATE",
-              "pull": "NO",
+              "pull": "UP",
+              "enable_exti": false,
+              "output_type": "PUSHPULL",
+              "speed": "LOW"
+            }
+          }
+        },
+        {
+          "index": 11,
+          "needId": "5bad6366-bc34-4c56-9652-a976ce9aafab",
+          "rootId": "b6dab886-f761-404a-9a97-5fa18a51f5ec",
+          "needType": "need.pinout.signals",
+          "parentId": "b6dab886-f761-404a-9a97-5fa18a51f5ec",
+          "settings": {
+            "label_name": [],
+            "basic": {
+              "mode": "ALTERNATE",
+              "pull": "UP",
+              "enable_exti": false,
+              "output_type": "PUSHPULL",
+              "speed": "LOW"
+            }
+          }
+        },
+        {
+          "index": 12,
+          "needId": "cd9f1e15-331d-438f-a23c-00ef878ebf11",
+          "rootId": "b6dab886-f761-404a-9a97-5fa18a51f5ec",
+          "needType": "need.pinout.signals",
+          "parentId": "b6dab886-f761-404a-9a97-5fa18a51f5ec",
+          "settings": {
+            "label_name": [],
+            "basic": {
+              "mode": "ALTERNATE",
+              "pull": "UP",
               "enable_exti": false,
               "output_type": "PUSHPULL",
               "speed": "LOW"
@@ -4766,7 +4593,7 @@ solution:
       ],
       "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32 LL:EXTI@2.1.0#LL": [
         {
-          "index": 11,
+          "index": 8,
           "needId": "f49c6e7c-b468-4c62-be28-d23865b4545e",
           "rootId": "659cc5de-aa07-4f6e-af93-4742ec00bdae",
           "needType": "need.exti.lines",
@@ -4797,8 +4624,8 @@ solution:
           }
         },
         {
-          "index": 12,
-          "needId": "e2cb2129-4a20-4ebd-931a-b575f9987c53",
+          "index": 9,
+          "needId": "c667f5a3-32f0-44f5-88e0-674a98a65abb",
           "rootId": "659cc5de-aa07-4f6e-af93-4742ec00bdae",
           "needType": "need.exti.lines",
           "parentId": "659cc5de-aa07-4f6e-af93-4742ec00bdae",
@@ -4817,8 +4644,8 @@ solution:
                       "componentId": "STMicroelectronics.stm32c5xx_hal_drivers.2.1.0$STMicroelectronics::Device:STM32 LL:EXTI@2.1.0#LL",
                       "componentInstanceId": "659cc5de-aa07-4f6e-af93-4742ec00bdae",
                       "selector": "*",
-                      "id": "1fa0e057-fa7c-4011-829f-2bcb162fc064",
-                      "owner": "EXTI12"
+                      "id": "b54b007a-b7fb-48fa-87f6-a10e674cea77",
+                      "owner": "EXTI1"
                     }
                   ]
                 }

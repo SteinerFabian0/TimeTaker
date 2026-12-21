@@ -1,7 +1,7 @@
 # Power Module — design notes
 
 Started 2026-12-03, revised 2026-12-04 (master board, controller hub, no AND gates or mux),
-rev 5 2026-12-15 (1×15 side bus, chain ID, control link on the master's J401), rev 6 2026-12-15 (MCU pins remapped to the PCB placement, NTC removed), rev 7 2026-12-16 (standalone jumper JP401 removed, 2×5 SWD header J2 added, IPROPI caps 1 nF, INA REF 0.99 V, MCU pin test points TP10-TP36, 24 V LED D104, THT probe pads TP101-TP104, DRC clean; tagged PowerModule-v1.0), rev 8 2026-12-16 (Mouser stock: DRV8876 instead of DRV8874, R201/R301 1.5 k; LMR33640 buck instead of LMR36520, C112/C113 added), rev 9 2026-12-16 (Mouser stock and price: buck DCP3603ANMR with 2 × 22 µF, L101 SRP5030HMCT-6R8M with a new footprint, U401 MXL83112E-ADA-R, return channel U402 on Cat5 pair 3/6 from PA11, BUS_SPARE moved to PA15). KiCad project: `PowerModulePCB/PowerModule.kicad_pro`, from the
+rev 5 2026-12-15 (1×15 side bus, chain ID, control link on the master's J401), rev 6 2026-12-15 (MCU pins remapped to the PCB placement, NTC removed), rev 7 2026-12-16 (standalone jumper JP401 removed, 2×5 SWD header J2 added, IPROPI caps 1 nF, INA REF 0.99 V, MCU pin test points TP10-TP36, 24 V LED D104, THT probe pads TP101-TP104, DRC clean; tagged PowerModule-v1.0), rev 8 2026-12-16 (Mouser stock: DRV8876 instead of DRV8874, R201/R301 1.5 k; LMR33640 buck instead of LMR36520, C112/C113 added), rev 9 2026-12-16 (Mouser stock and price: buck DCP3603ANMR with 2 × 22 µF, L101 SRP5030HMCT-6R8M with a new footprint, U401 MXL83112E-ADA-R, return channel U402 on Cat5 pair 3/6 from PA11, BUS_SPARE moved to PA15), rev 10 2026-12-21 (pre-order system review: reverse-polarity P-FET Q101 + D102 + R101 removed, F101 output now on 24V, silk warning; R415 4.7 k master only, slaves use the MCU pull-down on CHAIN_IN). KiCad project: `PowerModulePCB/PowerModule.kicad_pro`, from the
 `STM32C5` user template. The schematic is a first draft: every pin is netted
 with a short stub and a label, so the placement still needs tidying. ERC has one known error (SWCLK output-to-output between J1 and J2, harmless)
 and the netlist has been checked against each IC's datasheet pin table (see the end of this file).
@@ -38,7 +38,7 @@ below was decided again on the electrical merits.
 | Sheet | File | Content |
 |---|---|---|
 | MCU | `stm32c542.kicad_sch` | Template MCU, decoupling per the new rule, pin labels |
-| Power | `power.kicad_sch` | 24 V in, fuse, TVS, reverse-polarity P-FET, bulk, VM sense; master only: 5 V buck, 3V3 LDO, 5 V to the control module and the hub |
+| Power | `power.kicad_sch` | 24 V in, fuse, TVS (no reverse-polarity protection since rev 10), bulk, VM sense; master only: 5 V buck, 3V3 LDO, 5 V to the control module and the hub |
 | Lane 1 / Lane 2 | `lane.kicad_sch` (**one file, two instances**) | DRV8876 buck, LC filter + damper, 2× shunt + INA186, TVS, terminals, test points |
 | Bus, links and IO | `io.kicad_sch` | 1×15 side bus in/out (J401 male left = control link on the master), hub RJ45 + RS-485, chain ID, LED, INA reference (no fan, removed 2026-12-04; no NTC, removed 2026-12-15) |
 
@@ -240,7 +240,7 @@ follows the placement.
 | 27 | PB14 | BUS_RSP | USART1_TX (**AF4**), open drain |
 | 28 | PB15 | BUS_CMD | USART1_RX (**AF4**) |
 | 29 | PA8 | LED_STATUS | TIM1_CH1 available for dimming |
-| 30 | PA9 | CHAIN_IN | Input, 10 k pull-up R415 |
+| 30 | PA9 | CHAIN_IN | Input, **internal pull-down** (firmware). R415 4.7 k pull-up on the master only (rev 10) |
 | 46 | PB9 | CHAIN_OUT | Output (moved from PA10; pin 31 PA10 is NC) |
 | 32 | PA11 | RET_TX | USART2_TX (**AF4**), return channel to the hub via U402 (hub-port board). USART2 = full duplex Cat5 link |
 | 38 | PA15 | BUS_SPARE | TIM2_CH1 (AF1) / EXTI15, ready for a SYNC wire (moved from PA11 2026-12-16; JTDI pull-up at reset is harmless) |
@@ -331,7 +331,7 @@ has two flat-laid 1×15 headers (`PinHeaderSMD_Side` library, SMD tails on top-s
 | 9, 10 | 3V3 | Master LDO, two pins for redundancy (~50 mA per board) |
 | 11 | GND | |
 | 12 | THR | Hub RS-485 receiver output → every board's USART2 RX (PA12) |
-| 13 | CHAIN | **Not bussed:** J401.13 = CHAIN_IN (PA9, 10 k pull-up R415), J402.13 = CHAIN_OUT (PB9) |
+| 13 | CHAIN | **Not bussed:** J401.13 = CHAIN_IN (PA9, MCU pull-down; R415 4.7 k pull-up on the master only), J402.13 = CHAIN_OUT (PB9) |
 | 14 | SPARE | Bussed, to PA15. Reserved (e.g. a SYNC wire later) |
 | 15 | GND | |
 
@@ -366,9 +366,14 @@ over BLE.
 - **D103 stays (decided 2026-12-15).** J1 sits directly on the control module's USB VBUS
   (no diode there). Without D103: laptop plugged in with 24 V off back-feeds our buck
   output, through its high-side body diode into the master's 24 V bulk caps, and powers all
-  power-board MCUs from USB; 24 V on with the laptop off puts 5 V on the laptop's VBUS.
-  With D103 between the buck and 5V_BUS, a laptop can only reach the hub (through F103),
-  never the buck, the LDO or the 3V3 bus. It drops ~0.35 V at real load; the control LDO
+  power-board MCUs from USB. With D103 between the buck and 5V_BUS, a laptop can only
+  reach the hub (through F103), never the buck, the LDO or the 3V3 bus.
+  - **D103 does not keep 5 V off the USB-C VBUS pin (review 2026-12-21).** On the control
+    module J1, F401 and the USB-C VBUS are one node (the TPD4S201 only guards CC/D+/D−), so
+    with 24 V on the receptacle sits at about 4.8 V. A Type-C laptop waits for VBUS ≈ 0 V
+    before it attaches, so it may not connect, and a switched-off laptop gets back-fed.
+    Accepted (user, 2026-12-21): the full setup runs over BLE. If USB is used with the 5 V
+    jumper fitted, plug USB in first, then switch the 24 V PSU on. It drops ~0.35 V at real load; the control LDO
   still has 1 V headroom. The proper fix (a power-path switch such as TPS2116) belongs on
   a future control-module revision.
 - **No fuse in this feed (rev 3, 2026-12-04).** The control module's LDL1117 can draw
@@ -413,7 +418,13 @@ TPD1E10B06DPYR (0402-size DPY, the Yuhka part), D401-D404 + D406, master only.
 **Chain ID (replaces the DIP switch SW401).** Same firmware on every board.
 
 1. The control module broadcasts "drop your ID, drive CHAIN_OUT low".
-2. Only the leftmost board reads CHAIN_IN high (open, R415 pull-up).
+2. Only the leftmost board reads CHAIN_IN high: its J401.13 is open, and R415 (4.7 k,
+   **master only**, rev 10) pulls it up against the MCU's internal pull-down (30-50 k,
+   ≥ 2.85 V vs VIH 2.31 V). Every other board has only the internal pull-down on CHAIN_IN.
+   A left neighbour that is in reset, unflashed or halted by a debugger leaves its CHAIN_OUT
+   Hi-Z, so the next board reads low and takes no ID: it drives nothing instead of taking
+   ID 1 and running lanes 3-4 from controllers 1-2 (rev 9 had R415 on every board and
+   failed that way).
 3. "Board with CHAIN_IN high and no ID: take ID n" → it answers, raises CHAIN_OUT.
 4. Repeat until nobody answers = number of boards.
 
@@ -427,7 +438,15 @@ carry all six). Until it has an ID a board drives nothing.
 - What remains is a firmware bug that drives a lane while the control module says off.
   The worst case is a car at full speed into the first corner, at 24 V SELV.
 - Firmware therefore must gate every lane on LINK_EN, and run a watchdog plus a link
-  timeout (no CMD or THR frames → coast).
+  timeout (no CMD or THR frames → coast). Numbers (review 2026-12-21): **THR timeout
+  20 ms** (10 missed frames at 500 Hz), **CMD timeout 100 ms**; both well under the
+  control module's 2 s IWDG.
+- **Coast means IN1 = IN2 = 0, with IN2's timer output forced low** (TIM8 output disabled
+  or idle-low), never "IN1 low, PWM still on IN2". In PWM mode IN1 = 0, IN2 = 1 is
+  **reverse**: RET = VM, the car runs backwards and the polarised C209/C309 see −24 V
+  (DRV8876 datasheet Table 4).
+- **FAULT high does not mean ready:** a board in reset reads "no fault". The control module
+  reads the FAULT level at boot (EXTI4 is falling-edge only).
 - LINK_EN keeps its 100 k pull-down, so an unplugged cable reads as "off". There is no
   standalone jumper (JP401 removed 2026-12-16): a fitted jumper would drive BUS_EN high for the
   whole chain through R405 and fight the control module's "off". Bench tests always use a
@@ -466,8 +485,8 @@ drives THR all the time.
 |---|---|
 | Connector | Same Sky TB002-500-02BE screw terminal, 15 A (UL), 22-12 AWG (same part as the track terminals). The PSU is wired in a star from a distribution block, with no pass-through between boards. |
 | Fuse | **10 A mini blade (ATM, Keystone 3568 holder): replaceable, not a PTC.** A board peaks at 2 × 4 A. A PTC this big is a large part with a hold current that sags when warm, trips slowly, and drops more voltage. A blade fuse is cheap, clears fast, and spares are sold at any petrol station. |
-| Reverse polarity | **Q1 P-FET** (IPD50P04P4L-11, −40 V, 11 mΩ). D2 (12 V zener) + R1 hold Vgs at −12 V; the FET's limit is −16 V. |
-| TVS | **D101 SMBJ24CA, bidirectional, before Q101.** Rev 3: the user moved it next to the screw terminal, ahead of F101 (see open item on its position). A reversed supply never forward-biases it, so Q1 blocks the reversal and the fuse does not have to blow. It clamps at 38.9 V at Ipp, under the DRV's 40 V absolute maximum. |
+| Reverse polarity | **None (rev 10, 2026-12-21, user decision).** Q101 (P-FET), D102 and R101 were removed. The boards share GND over the side bus, so with a reversed lead on one board the PSU's + lands on every other board's GND (PSU −) and the PSU is shorted with no fuse in that path: a P-FET could never give full protection. The PSU is wired once to screw terminals and stays put. Silk next to J101: "NO REVERSE POLARITY PROTECTION". A lone board with reversed leads conducts through the DRV/buck body diodes and should blow F101, but parts may die. |
+| TVS | **D101 SMBJ24CA, bidirectional, after F101.** (Rev 3 had it ahead of F101; the PCB puts it after, see open item 5.) It clamps at 38.9 V at Ipp, under the DRV's 40 V absolute maximum. |
 | Caps | **Everything 50 V.** 35 V parts would sit below the TVS clamp, and regeneration can push the bus up. |
 
 Bulk capacitance:
@@ -676,6 +695,23 @@ Schematic (every IC pin vs datasheet) and layout reviewed. No electrical blocker
   in firmware on non-hub boards, keep PB0 digital (shares ADC1_IN6 with PA6). Bring-up: check
   each lane's − rails are isolated from other lanes and GND, or ITRIP reads low.
 
+## System review 2026-12-21 (rev 10)
+
+Whole-stack review before ordering (lane rev 2, power, hub, control links). No copper
+blocker on this board. Changed: Q101/D102/R101 removed (see "24 V input"), R415 master only
+(see "Chain ID"). Before ordering:
+- Refill zones, DRC, then re-export gerbers, BOM and CPL. The `jlcpcb/` files of 2026-12-18
+  predate the shunt/INA re-route, J2's move and rev 10.
+- Export the BOM grouped by Value + Footprint + **Populate**. Grouped by value only, the
+  Populate column is wrong (lane parts such as R405, R207/R208, C202/C207 show as master
+  only). The user fits the master/hub-port parts by hand, so one PCB order is fine.
+- About 30 generic R/C refs and J401/J402/J2 have no MPN yet; TP201/TP301 are bare pads.
+
+Limits (review numbers): lane about 1.5 A continuous (DRV8876 heat), 2.2 A ITRIP ceiling;
+sense range −1.32…+3.03 A per feed; 5V_BUS about 1 A continuous (DCP3603 heat); hub feed
+0.2 A (F103); never trim the PSU above about 26 V (five TVS per board start at 26.7 V);
+6 lanes at 2.2 A from 24 V would exceed 350 W, so the control module keeps a power budget.
+
 ## Open items
 
 1. **Controller hub PCB:** next. Inputs for the Märklin 1594 (3 leads, wiring unknown),
@@ -715,7 +751,7 @@ Schematic (every IC pin vs datasheet) and layout reviewed. No electrical blocker
 | U201/U301 | Motor driver (3.5 A) | TI DRV8876PWPR (not the DRV8876N) |
 | R201/R301 | IPROPI 1.5 k 1 % 0402 (ITRIP 0.67 A/V) | — |
 | L201/L301 | 47 µH, Irms 5.7 A, Isat 6.8 A (-30 %), 67 mΩ max, molded | Abracon AMDLA1306S-470MT |
-| R205/206/305/306 | 15 mΩ 1 % 1 W 2512 | Vishay WSL2512R0150FEA |
+| R205/206/305/306 | 15 mΩ 1 % 1 W 2512 | Eaton MSMA2512R0150FCN (was Vishay WSL2512R0150FEA; KiCad R_2512_6332Metric pads checked against Eaton land pattern, 2026-12-20) |
 | U202/203/302/303 | Current-sense amplifier | TI INA186A2IDCKR |
 | C203/C303 | 100 µF 50 V hybrid | Panasonic EEH-ZA1H101P |
 | C202, C207, C208 (+3xx), C102 | 10 µF 50 V X7R 1210 (7 per board) | Taiyo Yuden UMK325AB7106KMHP (rev 8; Murata GRM32ER71H106KA12L before) |
@@ -725,15 +761,13 @@ Schematic (every IC pin vs datasheet) and layout reviewed. No electrical blocker
 | J201/J301, J202/J302 | Track terminals, 2-pole 5.0 mm each: J201 = A+ (FEED_A) / A- (RET), J202 = B+ (FEED_B) / B- (RET) | Same Sky TB002-500-02BE (PersonalLib:CUI_TB002-500-02BE) |
 | TP201–203/301–303 | Test points | — |
 | TP2–TP5 | Spare-GPIO solder pads, 2.0 mm round SMD (TestPoint_Pad_D2.0mm) | — |
-| Q101 | P-FET reverse protection | Infineon IPD50P04P4L11ATMA2 |
-| D101 | TVS SMB bidirectional (must stay bidirectional: it sits before Q101) | Littelfuse SMBJ24CA, Mouser 576-SMBJ24CA (buy: 5 + spares) |
-| D102 | Zener 12 V SOD-123 (owned: 50 from LCSC 2026-02-28, C48587205) | FOSAN BZT52C12-6AF (was MMSZ5242BT1G) |
+| D101 | TVS SMB bidirectional | Littelfuse SMBJ24CA, Mouser 576-SMBJ24CA (buy: 5 + spares) |
 | C101 | 220 µF 50 V | Panasonic EEE-FK1H221P (check size) |
 | J101 | Power terminal 2-pole 5.0 mm | Same Sky TB002-500-02BE (PersonalLib:CUI_TB002-500-02BE) |
 | F101 + fuse | Mini blade holder + 10 A ATM fuse | Keystone 3568 + Littelfuse 0297010.WXNV |
 | J401 | 1×15 straight male header 2.54 mm, laid flat (left edge) | any 1×15 straight pin header |
 | J402 | 1×15 straight female socket 2.54 mm, laid flat (right edge) | any 1×15 straight socket, 8.5 mm body |
-| R415 | 10 k 0402 (CHAIN_IN pull-up) | — |
+| R415 | 4.7 k 0402, CHAIN_IN pull-up, **master only** (rev 10) | — |
 | D104 / R106 | 24 V present LED, green 0603 + 12 k 0603 (about 1.8 mA, all boards) | Wurth 150060VS75000 |
 | TP101-TP104 | THT probe pads 24V, 5V, 3V3, GND (2 mm pad, 1 mm hole, multimeter tip) | — |
 | MCU sheet | As the template; C1/C8 2.2 µF | Murata GRM155R61A225KE95D |

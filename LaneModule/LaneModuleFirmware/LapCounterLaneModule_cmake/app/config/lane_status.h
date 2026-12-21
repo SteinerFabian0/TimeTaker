@@ -45,7 +45,7 @@ typedef enum {
     LANE_ERR_INVALID_ARG       =  -6,   /* NULL pointer, out-of-range, or otherwise bad parameter */
 
     /* Hardware / peripheral (-10 .. -19) */
-    LANE_ERR_TIMER             = -10,   /* TIM1/TIM2 refused a start, stop or channel switch */
+    LANE_ERR_TIMER             = -10,   /* TIM8/TIM2 refused a start, stop or channel switch */
     LANE_ERR_CLOCK             = -11,   /* A clock tap did not come back after a low-power exit */
     LANE_ERR_OPTION_BYTES      = -12,   /* Option bytes do not freeze the IWDG in Standby; Standby refused */
 

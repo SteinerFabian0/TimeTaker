@@ -4007,7 +4007,7 @@ solution:
               },
               "basic": {
                 "mode": "async",
-                "baud_rate": 115200,
+                "baud_rate": 460800,
                 "word_length": "8",
                 "parity": "NONE",
                 "stop_bit": "1",

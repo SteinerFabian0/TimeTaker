@@ -33,9 +33,9 @@ Started 2026-12-15 (RJ45 only). Schematic and first placement on 2026-12-16, inp
 
 | Terminal | Position | Pin 1 | Pin 2 |
 |---|---|---|---|
-| J201 | left, centre x = 62.5 | GND | IN_A (controller A throttle) |
+| J201 | left, centre x = 78.0 | GND | IN_A (controller A throttle) |
 | J202 | centre, x = 100 | HOLD_A (A's third lead) | HOLD_B (B's third lead) |
-| J203 | right, centre x = 137.5 | GND | IN_B (controller B throttle) |
+| J203 | right, centre x = 122.5 | GND | IN_B (controller B throttle) |
 
 The wire entry faces the bottom board edge.
 
@@ -73,6 +73,14 @@ Per controller (all conditioning on the master, redesigned 2026-12-19):
   is measured.
 - **The pull-up is chosen in the laptop GUI.** The power board stores it and sends it to the
   hub over the return channel at boot and on change, so the hub firmware stays stateless.
+  - **Safe default (review 2026-12-21):** after reset the hub turns **both FETs on (222 Ω)**
+    on every channel until the power board's setting arrives. A stronger pull-up only moves
+    a reading toward idle, so no controller reads more throttle than with its real setting.
+    With the 100 k pull-up alone, a low-ohm Sprint rheostat reads near 0 V = full throttle.
+  - Every THR frame **echoes the active pull-up setting** per channel. The power board
+    coasts a lane whose echo does not match its stored setting, and resends the setting
+    about once a second (a Cat5 re-plug reboots the hub).
+  - The power board coasts all lanes after **20 ms** without a valid THR frame.
 - **No gate pull-ups:** in reset the gates float, but a FET that turns on can only pull IN
   toward 3V3 (= released), and the hub sends no frames in reset, so the power board keeps
   the lanes off.
@@ -150,7 +158,7 @@ Per controller (all conditioning on the master, redesigned 2026-12-19):
 
 | Pin | Port | Net | Function |
 |---|---|---|---|
-| 10–15 | PA0–PA5 | ADC_CA, ADC_CB, ADC_LA, ADC_LB, ADC_RA, ADC_RB | ADC1 IN0–IN5 |
+| 10–15 | PA0–PA5 | ADC_LA, ADC_LB, ADC_CA, ADC_CB, ADC_RA, ADC_RB | ADC1 IN0–IN5 (order changed 2026-12-19 so the ADC fan-out has no crossings) |
 | 27 | PB14 | THR_TX | USART1_TX, AF4 |
 | 28 | PB15 | RET_RX | USART1_RX, AF4, from U103 through R104 47R |
 | 29 | PA8 | LED_STATUS | Output, through R102 1k to D101 |
@@ -167,19 +175,70 @@ The gate pins are the 12 free pins on the two QFN edges that face the inputs on 
 are low-drive backup-domain pins, which is fine for DC gate drive. PU1 = 680R gate,
 PU2 = 330R gate.
 
+## PCB layout (2 layers, 1.6 mm)
+
+- **Fixed:** RJ45 + transceiver group (top left), terminals, TVS diodes, side sockets.
+- **MCU core** (U1 at 45°, decoupling, SWD, NRST, BOOT0, LED) kept as hand-routed. The
+  ADC corner points down. NRST's escape via moved to (97.05, 106.55) so pin 6 can get out.
+  NRST from J2 pin 10 to SW1 now runs on B.Cu, so J2 pin 9 (GND) is no longer boxed in.
+  Pin 8 (GND) goes straight into the exposed pad.
+- **ADC filter row** directly under the ADC corner: per channel the cap is on top (at the
+  pin) and the 4.7k is below it, 2.5 mm pitch, with one GND via per cap.
+- **Pull-up blocks:** six identical blocks (FET + 680R + 330R + 100k), LA/LB/CA on the left,
+  CB/RA/RB on the right, 8 mm pitch. IN runs up a spine on the block's left side to the
+  filter.
+- **Jumper stack** in the centre: JP1 IN A, JP3 HOLD A, JP2 IN B, JP4 HOLD B, with all
+  four together. R203/R213 sit above the brake TVS diodes; R225–R228 sit at the side
+  sockets.
+- **LDO + test points** sit under the RJ45 (5 V comes from J101 pin 7).
+- **What goes on B.Cu:** the 12 FET gate lines (vias next to U1 and next to each FET),
+  two 3V3 rails under the block rows, the eight side-link lines from J204/J205 to the
+  jumper stack, THR_TX/RET_RX along the top edge, and short jumps (IN_B and HOLD_A into
+  the stack). Everything else is on F.Cu.
+- **GND pour** on both layers, about 560 GND vias total (2026-12-20 grounding pass):
+  2.5 mm grid stitching, plus vias placed wherever a pour section was more than 3 mm from a via,
+  measured along the copper. That fixed one-side-connected strips and dead ends, the pour under
+  the RJ45 and the screw terminals, and the B.Cu fingers under each FET block. For those
+  fingers, the B.Cu 3V3 rails moved from y 129.0 to 129.5, so each finger end gets a via,
+  and the 0.5 mm sliver between rail and bus is gone. Remaining spots are at most ~5 mm
+  from a via and connect on two sides. U1's exposed pad has 7 GND vias (6 added 2026-12-20).
+  The old no-pour keepout under the ADC area was removed.
+- **Scripts** for the layout were one-off in the session scratchpad; not kept.
+
 ## Open items
 
-1. **Placement and routing.** The terminals and side sockets are placed. Everything else
-   is staged to the right of the board outline. The template's leftover C3/C5/C7 were
-   removed.
+1. **Layout (2026-12-19):** placed and routed on 2 layers; DRC shows only the 44 old U1
+   QFN clearance errors (local override). See "PCB layout" above.
+   Silkscreen tidied the same day: 0 silk DRC findings, no label on a via.
 2. **The 1594:** measure it when one is available. Then check the brake-lead assumption and
    whether 680R / 330R suit it.
-3. **PCB after the 2026-12-19 input redesign:** run Update PCB from Schematic. JP201/JP211
-   go away; Q201–Q224, R204/R214, R225–R228, R241–R248 and JP3/JP4 are new; R202/R212
-   are now 680R. Place the six channels and route the 12 gate lines.
+3. **Firmware:** ADC channel map is IN0 = LA, IN1 = LB, IN2 = CA, IN3 = CB, IN4 = RA, IN5 = RB.
 4. **The frame format:** 6 × 12 bit + sequence number + CRC at 500 Hz. Define it with the
    power board's `power_link` work.
-5. **Silkscreen:** "A", "B", "BRAKE A | B" at the terminals; "SIDE: bridge all / MASTER:
-   open" at JP1–JP4; "MASTER = middle".
-6. Run a CubeMX2 check of the pin map once placement is final.
+5. **Silkscreen (done 2026-12-19):**
+   - All references use Century Gothic 0.8 / 0.15.
+   - Each pull-up block has the same label layout (user's spec): 680R and 330R labels
+     horizontal, left of their resistor; Q label vertical, right next to the FET;
+     100k label below.
+   - Filter row: C labels above the caps, R labels to the right of each resistor.
+   - JP1–JP4 references are hidden (user's choice); "SIDE: bridge all / MASTER: open" sits
+     below the stack.
+   - To fit the Q label right next to the FET, each block's second gate via moved from
+     (xb+2.1, 124.4) to (xb+2.1, 122.3), at the end of its B.Cu gate line. F.Cu runs pin 5 →
+     right → up into it.
+   - GND return vias (user rule: every via on a real signal trace gets one) were added next to
+     THR_TX, RET_RX, SWDIO, SWCLK, SWO and NRST vias. The SWO via by J1 has its return via
+     1.65 mm away (nearest free spot). The NRST escape via by U1 has none (no room; static
+     line). The FET gate and analog IN/HOLD vias are exempt (slow levels).
+   - The TVS diodes are inline: the IN/HOLD trace runs from the terminal through the
+     TVS signal pad, then on to the board (D201/D211 rerouted 2026-12-19).
+   - Terminal labels: GND / IN A, HOLD A | HOLD B, GND / IN B.
+   - "MASTER = middle board" sits below J2.
+   - The upper part of the A|B divider (through the jumper stack) is removed. The lower part
+     now ends 0.3 mm short of the J202 outline.
+   - 16 grid stitching vias under labels were removed.
+6. Run a CubeMX2 check of the pin map (now final).
 7. Order DMP2200UDW-13 (Mouser), 6 per master. None in the inventory.
+8. **Fitting (2026-12-21):** every master-only part now carries `Populate = MASTER board only`
+   (the FETs, 100k/680R/330R/1k and J2 were missing it). The user places all parts by hand.
+   Side boards: terminals, the four TPD1E10B06, the side sockets, JP1–JP4 bridged.

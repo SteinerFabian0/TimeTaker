@@ -436,7 +436,7 @@
       <description>STMicroelectronics HAL SPI Init dependencies</description>
       <require condition="HAL CORE GPIO DMA Init"/>
       <require condition="HAL System Init"/>
-      <require Cclass="Device" Cgroup="STM32 HAL" Csub="SPI"/>
+      <require Cclass="Device" Cgroup="STM32 LL" Csub="SPI"/>
     </condition>
     <condition id="HAL CORE GPIO DMA Init and UART">
       <description>STMicroelectronics HAL UART Init dependencies</description>
@@ -624,13 +624,6 @@
         <file category="header" name="mx_rcc.h" />
       </files>
     </component>
-    <component generator="stm32c5xx_hal_mx2codegen" Cclass="Device" Cgroup="STM32CubeMX2 Config" Csub="SPI"   Cversion="2.1.0" condition="HAL CORE GPIO DMA Init and SPI">
-      <description>TO BE DEFINED</description>
-      <files>
-        <file category="source" name="mx_spi1.c" />
-        <file category="header" name="mx_spi1.h" />
-      </files>
-    </component>
     <component generator="stm32c5xx_hal_mx2codegen" Cclass="Device" Cgroup="STM32CubeMX2 Config" Csub="System"   Cversion="2.1.0" condition="HAL System Init">
       <description>TO BE DEFINED</description>
       <files>
@@ -645,8 +638,8 @@
       <files>
         <file category="source" name="mx_tim2.c" />
         <file category="header" name="mx_tim2.h" />
-        <file category="source" name="mx_tim1.c" />
-        <file category="header" name="mx_tim1.h" />
+        <file category="source" name="mx_tim8.c" />
+        <file category="header" name="mx_tim8.h" />
       </files>
     </component>
   </components>

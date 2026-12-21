@@ -3033,7 +3033,7 @@
 			)
 		)
 	)
-	(global_label "ADC_CA"
+	(global_label "ADC_LA"
 		(shape bidirectional)
 		(at 83.82 59.69 90)
 		(fields_autoplaced yes)
@@ -3106,7 +3106,7 @@
 			)
 		)
 	)
-	(global_label "ADC_LA"
+	(global_label "ADC_CA"
 		(shape bidirectional)
 		(at 73.66 59.69 90)
 		(fields_autoplaced yes)
@@ -3154,7 +3154,7 @@
 			)
 		)
 	)
-	(global_label "ADC_CB"
+	(global_label "ADC_LB"
 		(shape bidirectional)
 		(at 78.74 59.69 90)
 		(fields_autoplaced yes)
@@ -3250,7 +3250,7 @@
 			)
 		)
 	)
-	(global_label "ADC_LB"
+	(global_label "ADC_CB"
 		(shape bidirectional)
 		(at 59.69 73.66 180)
 		(fields_autoplaced yes)
@@ -4534,6 +4534,17 @@
 			)
 		)
 		(property "Description" "Cortex Debug Connector 2x5 1.27 mm (SWD + SWO + reset). Populate on the master board only"
+			(at 241.3 55.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Populate" "MASTER board only"
 			(at 241.3 55.88 0)
 			(hide yes)
 			(show_name no)

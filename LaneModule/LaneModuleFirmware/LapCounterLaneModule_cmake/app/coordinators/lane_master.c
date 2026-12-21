@@ -52,9 +52,6 @@ static const char *volatile laneFwVersionRef;
     #if LANE_ENABLE_SWO_TRACE
     #warning "release build traces over SWO - see lane_behavior.h"
     #endif
-    #if LANE_ENABLE_SCOPE_MARKER
-    #warning "release build drives the TP6 scope marker - see lane_behavior.h"
-    #endif
     #if LANE_ENABLE_BENCH_HOOKS
     #warning "release build has the bench fault hooks - see lane_behavior.h"
     #endif
@@ -104,6 +101,8 @@ void laneAssertRecord(laneStatus_e status)
  *   3 faultGuardFatal(INVALID_STATE)  4 single sample into SIGNAL
  *   5 sensor recovery (bus clear)   6 hot-join request now
  *   7 sampling ON (local time)      8 sampling OFF
+ *   9/10/11 LED red/green/blue alone at full level (100 % duty)
+ *   12 LED white (all three at 100 %)  13 LED off, colour back to red
  */
 volatile uint32_t laneBenchRequest;
 #endif
@@ -168,7 +167,7 @@ void HAL_EXTI_TriggerCallback(hal_exti_handle_t *hexti, hal_exti_trigger_t trigg
     (void)trigger;
     if (hexti == mx_gpio_default_exti0_gethandle()) {
         vcnl4040OnInt();
-    } else if (hexti == mx_gpio_default_exti12_gethandle()) {
+    } else if (hexti == mx_gpio_default_exti1_gethandle()) {
         laneChainOnEdge();
     }
 }
@@ -293,6 +292,22 @@ static void laneBenchRun(void)
         break;
     case 8U:
         laneErrorHandler(senseManagerSetMode(LANE_SAMPLING_OFF));
+        break;
+    case 9U:
+    case 10U:
+    case 11U:
+    case 12U:
+        /* BENCH_TESTS.md 1a: one cathode at a time (or all), steady. */
+        laneErrorHandler(indicatorLedSetColor((req == 9U || req == 12U) ? 255U : 0U,
+                                              (req == 10U || req == 12U) ? 255U : 0U,
+                                              (req == 11U || req == 12U) ? 255U : 0U));
+        laneErrorHandler(indicatorLedSetLevel(LED_LEVEL_MAX));
+        laneErrorHandler(indicatorLedSet(true));
+        break;
+    case 13U:
+        laneErrorHandler(indicatorLedSet(false));
+        laneErrorHandler(indicatorLedSetColor(INDICATOR_LED_DEFAULT_R, INDICATOR_LED_DEFAULT_G,
+                                              INDICATOR_LED_DEFAULT_B));
         break;
     default:
         break;

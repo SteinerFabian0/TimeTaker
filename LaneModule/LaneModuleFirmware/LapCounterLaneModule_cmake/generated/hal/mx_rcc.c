@@ -108,9 +108,5 @@ system_status_t mx_rcc_peripherals_clock_config(void)
     I2C1
   */
 
-  /* Peripherals using PCLK2 (144 MHz):
-    SPI1
-  */
-
   return SYSTEM_OK;
 }
